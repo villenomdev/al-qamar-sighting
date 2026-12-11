@@ -6,10 +6,21 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Publish a GitHub Release with the APK'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Release tag'
+        type: string
+        default: 'v1.0.0'
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -121,3 +132,12 @@ jobs:
         with:
           name: al-qamar-sighting
           path: al-qamar-sighting.apk
+
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch' && inputs.create_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ inputs.release_tag }}" al-qamar-sighting.apk --title "Al-Qamar Sighting ${{ inputs.release_tag }}" --notes "Primeira versão do Al-Qamar Sighting, app para catalogar visualizações da Lua (hilal), com fase atual da Lua, datas das fases, calendário lunar com registro de avistamentos e fotos, mapa de visibilidade do crescente pelo critério de Odeh (2006) e 15 idiomas.
+
+          Para instalar, baixe o al-qamar-sighting.apk abaixo. Como é instalação fora da loja, o Android pode pedir permissão para instalar de fontes desconhecidas na primeira vez."
