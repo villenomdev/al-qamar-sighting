@@ -52,17 +52,17 @@ jobs:
             # flutter_local_notifications needs core library desugaring
             # for scheduled notifications (phase alerts and reminders).
             python3 - <<'PYEOF'
-            from pathlib import Path
-            gradle = Path('android/app/build.gradle')
-            text = gradle.read_text()
-            text = text.replace(
-                '    compileOptions {',
-                '    compileOptions {\n        coreLibraryDesugaringEnabled = true',
-                1,
-            )
-            text += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'\n}\n"
-            gradle.write_text(text)
-            PYEOF
+          from pathlib import Path
+          gradle = Path('android/app/build.gradle')
+          text = gradle.read_text()
+          text = text.replace(
+              '    compileOptions {',
+              '    compileOptions {\n        coreLibraryDesugaringEnabled = true',
+              1,
+          )
+          text += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'\n}\n"
+          gradle.write_text(text)
+          PYEOF
             grep -q 'coreLibraryDesugaringEnabled = true' android/app/build.gradle
             grep -q 'desugar_jdk_libs' android/app/build.gradle
             git checkout -- pubspec.yaml .gitignore analysis_options.yaml 2>/dev/null || true
