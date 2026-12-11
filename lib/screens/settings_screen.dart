@@ -15,6 +15,7 @@ import '../models/location.dart';
 import '../models/reminder.dart';
 import '../theme/app_theme.dart';
 import '../widgets/location_picker.dart';
+import '../widgets/star_pattern_background.dart';
 
 class SettingsScreen extends StatelessWidget {
   final String languageCode;
@@ -38,6 +39,7 @@ class SettingsScreen extends StatelessWidget {
   final List<UserReminder> reminders;
   final Future<bool> Function(UserReminder)? onReminderCreated;
   final ValueChanged<UserReminder>? onReminderDeleted;
+  final Color? calligraphyColor;
 
   const SettingsScreen({
     super.key,
@@ -58,6 +60,7 @@ class SettingsScreen extends StatelessWidget {
     this.reminders = const [],
     this.onReminderCreated,
     this.onReminderDeleted,
+    this.calligraphyColor,
   });
 
   String _t(String key) => t(key, languageCode);
@@ -153,17 +156,18 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Widget _sectionDivider(BuildContext context, String labelKey) {
+    final theme = Theme.of(context);
     return Row(
       children: [
-        Expanded(child: Divider(color: Theme.of(context).colorScheme.primary)),
+        Expanded(child: Divider(color: theme.colorScheme.outline)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             _t(labelKey),
-            style: Theme.of(context).textTheme.titleMedium,
+            style: theme.textTheme.titleMedium?.copyWith(fontSize: 16.32),
           ),
         ),
-        Expanded(child: Divider(color: Theme.of(context).colorScheme.primary)),
+        Expanded(child: Divider(color: theme.colorScheme.outline)),
       ],
     );
   }
@@ -248,204 +252,253 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(_t('settings'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Divisor "Interface" e as opções abaixo dele.
-          _sectionDivider(context, 'interface'),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              key: const Key('selectInterfaceTile'),
-              leading: const Icon(Icons.palette),
-              title: Text(_t('selectInterface')),
-              subtitle: Text(_t(interfaceThemeLabelKey(interfaceStyle))),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _pickInterface(context),
-            ),
-          ),
-          Card(
-            child: ListTile(
-              key: const Key('languageTile'),
-              leading: const Icon(Icons.language),
-              title: Text(_t('language')),
-              subtitle:
-                  Text(languageDisplayNames[languageCode] ?? languageCode),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _pickLanguage(context),
-            ),
-          ),
-          // Opção \"Fonte\" (Allyson, 2026-12-11): mesmo formato das
-          // demais (cartão + ListTile), com ícone \"Aa\", título \"Fonte\"
-          // e subtítulo \"tamanho\", e uma barra deslizante logo abaixo
-          // para ajustar o tamanho da fonte do app, de 12 até o limite
-          // de 18. O valor fica salvo e muda a fonte do app inteiro.
-          Card(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  key: const Key('fontTile'),
-                  leading: Text(
-                    'Aa',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                  title: Text(_t('font')),
-                  subtitle: Text(_t('fontSize')),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Slider(
-                          key: const Key('fontSizeSlider'),
-                          value: fontSize,
-                          min: kFontSizeMin,
-                          max: kFontSizeMax,
-                          divisions: 6,
-                          label: fontSize.round().toString(),
-                          onChanged: onFontSizeChanged,
-                        ),
-                      ),
-                      SizedBox(
-                        width: 28,
-                        child: Text(
-                          fontSize.round().toString(),
-                          textAlign: TextAlign.end,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Opção "Calendário" (Allyson, 2026-12-11): abaixo de Fonte,
-          // mesmo formato das demais (cartão + ListTile), com ícone de
-          // miniatura de calendário, título "Calendário" e subtítulo
-          // "Tipo". Ao tocar, abre as opções Gregoriano, Hijrah e
-          // Persa; a escolha muda as datas mostradas no Calendário
-          // para o sistema escolhido e fica salva.
-          Card(
-            child: ListTile(
-              key: const Key('calendarTypeTile'),
-              leading: const Icon(Icons.calendar_month),
-              title: Text(_t('calendarType')),
-              subtitle: Text(_t('type')),
-              trailing: Text(
-                _t(calendarTypeLabelKey(calendarType)),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+      body: StarPatternBackground(
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              toolbarHeight: 116,
+              centerTitle: true,
+              pinned: false,
+              floating: false,
+              snap: false,
+              title: Image.asset(
+                'assets/images/calligraphy_header.png',
+                key: const Key('calligraphyHeader'),
+                height: 100,
+                fit: BoxFit.contain,
+                color: calligraphyColor,
+                colorBlendMode: BlendMode.srcIn,
+                semanticLabel: 'رؤية القمر — Al-Qamar Sighting',
               ),
-              onTap: () => _pickCalendarType(context),
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Divider(height: 1, color: theme.colorScheme.outline),
+              ),
             ),
-          ),
-          const SizedBox(height: 24),
-          // Divisor "Lembrete" (Allyson, 2026-12-11): entre Interface
-          // e Backup. "Alerta de fases da Lua" deixa o usuário
-          // escolher as principais fases (até o Urjoon Al-Qadeem)
-          // para receber notificação; "Criar meu lembrete" deixa
-          // escolher data e hora e escrever o que quiser, pedindo
-          // acesso às notificações. Os dois ficam salvos e entram
-          // no backup do usuário.
-          _sectionDivider(context, 'reminder'),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              key: const Key('phaseAlertsTile'),
-              leading: const Icon(Icons.notifications_active),
-              title: Text(_t('phaseAlerts')),
-              subtitle: Text(_t('chooseMoonPhases')),
-              trailing: phaseAlerts.isEmpty
-                  ? const Icon(Icons.chevron_right)
-                  : Text(
-                      '${phaseAlerts.length}',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+              sliver: SliverList.list(
+                children: [
+                  // Divisor "Interface" e as opções abaixo dele.
+                  _sectionDivider(context, 'interface'),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: ListTile(
+                      key: const Key('selectInterfaceTile'),
+                      leading: const Icon(Icons.grid_view_outlined, size: 19),
+                      title: Text(_t('selectInterface')),
+                      subtitle:
+                          Text(_t(interfaceThemeLabelKey(interfaceStyle))),
+                      trailing: Icon(Icons.keyboard_arrow_down,
+                          size: 18, color: theme.colorScheme.primary),
+                      onTap: () => _pickInterface(context),
+                    ),
+                  ),
+                  Card(
+                    child: ListTile(
+                      key: const Key('languageTile'),
+                      leading: const Icon(Icons.language_outlined, size: 19),
+                      title: Text(_t('language')),
+                      subtitle: Text(
+                          languageDisplayNames[languageCode] ?? languageCode),
+                      trailing: Icon(Icons.keyboard_arrow_down,
+                          size: 18, color: theme.colorScheme.primary),
+                      onTap: () => _pickLanguage(context),
+                    ),
+                  ),
+                  // Opção \"Fonte\" (Allyson, 2026-12-11): mesmo formato das
+                  // demais (cartão + ListTile), com ícone \"Aa\", título \"Fonte\"
+                  // e subtítulo \"tamanho\", e uma barra deslizante logo abaixo
+                  // para ajustar o tamanho da fonte do app, de 12 até o limite
+                  // de 18. O valor fica salvo e muda a fonte do app inteiro.
+                  Card(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ListTile(
+                          key: const Key('fontTile'),
+                          leading: Text(
+                            'Aa',
+                            style: TextStyle(
+                              fontFamily: 'serif',
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.primary,
+                            ),
                           ),
+                          title: Text(_t('font')),
+                          subtitle: Text(_t('fontSize')),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Slider(
+                                  key: const Key('fontSizeSlider'),
+                                  value: fontSize,
+                                  min: kFontSizeMin,
+                                  max: kFontSizeMax,
+                                  divisions: 6,
+                                  label: fontSize.round().toString(),
+                                  onChanged: onFontSizeChanged,
+                                ),
+                              ),
+                              SizedBox(
+                                width: 28,
+                                child: Text(
+                                  fontSize.round().toString(),
+                                  textAlign: TextAlign.end,
+                                  style: TextStyle(
+                                    fontFamily: 'serif',
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.colorScheme.tertiary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-              onTap: () => _pickPhaseAlerts(context),
-            ),
-          ),
-          Card(
-            child: ListTile(
-              key: const Key('createReminderTile'),
-              leading: const Icon(Icons.alarm_add),
-              title: Text(_t('createReminder')),
-              subtitle: Text(_t('createReminderSubtitle')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _createReminder(context),
-            ),
-          ),
-          for (final reminder in [
-            ...reminders
-          ]..sort((a, b) => a.dateTime.compareTo(b.dateTime)))
-            Card(
-              child: ListTile(
-                key: Key('reminderTile-${reminder.id}'),
-                leading: const Icon(Icons.alarm),
-                title: Text(reminder.text),
-                subtitle: Text(_reminderDateTimeLabel(reminder)),
-                trailing: IconButton(
-                  key: Key('deleteReminder-${reminder.id}'),
-                  icon: const Icon(Icons.delete_outline),
-                  tooltip: _t('deleteReminder'),
-                  onPressed: () => onReminderDeleted?.call(reminder),
-                ),
+                  ),
+                  // Opção "Calendário" (Allyson, 2026-12-11): abaixo de Fonte,
+                  // mesmo formato das demais (cartão + ListTile), com ícone de
+                  // miniatura de calendário, título "Calendário" e subtítulo
+                  // "Tipo". Ao tocar, abre as opções Gregoriano, Hijrah e
+                  // Persa; a escolha muda as datas mostradas no Calendário
+                  // para o sistema escolhido e fica salva.
+                  Card(
+                    child: ListTile(
+                      key: const Key('calendarTypeTile'),
+                      leading:
+                          const Icon(Icons.calendar_month_outlined, size: 19),
+                      title: Text(_t('calendarType')),
+                      subtitle: Text(_t('type')),
+                      trailing: Text(
+                        _t(calendarTypeLabelKey(calendarType)),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                      ),
+                      onTap: () => _pickCalendarType(context),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  // Divisor "Lembrete" (Allyson, 2026-12-11): entre Interface
+                  // e Backup. "Alerta de fases da Lua" deixa o usuário
+                  // escolher as principais fases (até o Urjoon Al-Qadeem)
+                  // para receber notificação; "Criar meu lembrete" deixa
+                  // escolher data e hora e escrever o que quiser, pedindo
+                  // acesso às notificações. Os dois ficam salvos e entram
+                  // no backup do usuário.
+                  _sectionDivider(context, 'reminder'),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: ListTile(
+                      key: const Key('phaseAlertsTile'),
+                      leading: const Icon(Icons.notifications_active_outlined,
+                          size: 19),
+                      title: Text(_t('phaseAlerts')),
+                      subtitle: Text(_t('chooseMoonPhases')),
+                      trailing: phaseAlerts.isEmpty
+                          ? Icon(Icons.keyboard_arrow_down,
+                              size: 18, color: theme.colorScheme.primary)
+                          : Text(
+                              '${phaseAlerts.length}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
+                            ),
+                      onTap: () => _pickPhaseAlerts(context),
+                    ),
+                  ),
+                  Card(
+                    child: ListTile(
+                      key: const Key('createReminderTile'),
+                      leading: const Icon(Icons.alarm_add_outlined, size: 19),
+                      title: Text(_t('createReminder')),
+                      subtitle: Text(_t('createReminderSubtitle')),
+                      trailing: Icon(Icons.keyboard_arrow_down,
+                          size: 18, color: theme.colorScheme.primary),
+                      onTap: () => _createReminder(context),
+                    ),
+                  ),
+                  for (final reminder in [
+                    ...reminders
+                  ]..sort((a, b) => a.dateTime.compareTo(b.dateTime)))
+                    Card(
+                      child: ListTile(
+                        key: Key('reminderTile-${reminder.id}'),
+                        leading: const Icon(Icons.alarm_outlined, size: 19),
+                        title: Text(reminder.text),
+                        subtitle: Text(_reminderDateTimeLabel(reminder)),
+                        trailing: IconButton(
+                          key: Key('deleteReminder-${reminder.id}'),
+                          icon: const Icon(Icons.delete_outline),
+                          tooltip: _t('deleteReminder'),
+                          onPressed: () => onReminderDeleted?.call(reminder),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 32),
+                  // Divisor "Backup" (Allyson, 2026-12-11): guarda as
+                  // configurações da interface, os lembretes e as fotos do
+                  // calendário, cada foto atrelada ao seu dia, para restaurar
+                  // tudo na importação. Importar usa o ícone de seta para
+                  // baixo entrando na bandeja; exportar, o de seta para cima
+                  // saindo da caixa.
+                  _sectionDivider(context, 'backup'),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: ListTile(
+                      key: const Key('importBackupTile'),
+                      leading: const Icon(Icons.download_outlined, size: 19),
+                      title: Text(_t('importBackup')),
+                      subtitle: Text(_t('backupSubtitle')),
+                      trailing: Icon(Icons.keyboard_arrow_down,
+                          size: 18, color: theme.colorScheme.primary),
+                      onTap: onImportBackup,
+                    ),
+                  ),
+                  Card(
+                    child: ListTile(
+                      key: const Key('exportBackupTile'),
+                      leading: const Icon(Icons.upload_outlined, size: 19),
+                      title: Text(_t('exportBackup')),
+                      subtitle: Text(_t('backupSubtitle')),
+                      trailing: Icon(Icons.keyboard_arrow_down,
+                          size: 18, color: theme.colorScheme.primary),
+                      onTap: onExportBackup,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  Text(
+                    _t('location'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.place_outlined, size: 19),
+                      title: Text(_locationLabel()),
+                      subtitle: Text(_t('chooseLocation')),
+                      trailing: Icon(Icons.keyboard_arrow_down,
+                          size: 18, color: theme.colorScheme.primary),
+                      onTap: () => _pickLocation(context),
+                    ),
+                  ),
+                ],
               ),
             ),
-          const SizedBox(height: 24),
-          // Divisor "Backup" (Allyson, 2026-12-11): guarda as
-          // configurações da interface, os lembretes e as fotos do
-          // calendário, cada foto atrelada ao seu dia, para restaurar
-          // tudo na importação. Importar usa o ícone de seta para
-          // baixo entrando na bandeja; exportar, o de seta para cima
-          // saindo da caixa.
-          _sectionDivider(context, 'backup'),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              key: const Key('importBackupTile'),
-              leading: const Icon(Icons.download),
-              title: Text(_t('importBackup')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: onImportBackup,
-            ),
-          ),
-          Card(
-            child: ListTile(
-              key: const Key('exportBackupTile'),
-              leading: const Icon(Icons.upload),
-              title: Text(_t('exportBackup')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: onExportBackup,
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            _t('location'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.place),
-              title: Text(_locationLabel()),
-              subtitle: Text(_t('chooseLocation')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _pickLocation(context),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

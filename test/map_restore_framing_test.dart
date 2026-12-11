@@ -83,6 +83,7 @@ double _mapScale(WidgetTester tester) {
 Future<void> _tapControl(WidgetTester tester, String tooltip) async {
   final button = find.byTooltip(tooltip);
   await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
   await tester.tap(button);
   await tester.pump();
 }

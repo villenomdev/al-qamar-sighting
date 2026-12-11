@@ -123,7 +123,7 @@ void main() {
     expect(
         find.descendant(of: tile, matching: find.text('Tipo')), findsOneWidget);
     expect(
-        find.descendant(of: tile, matching: find.byIcon(Icons.calendar_month)),
+        find.descendant(of: tile, matching: find.byIcon(Icons.calendar_month_outlined)),
         findsOneWidget);
     // O valor atual (Gregoriano) aparece no lado direito do cartão.
     expect(find.descendant(of: tile, matching: find.text('Gregoriano')),

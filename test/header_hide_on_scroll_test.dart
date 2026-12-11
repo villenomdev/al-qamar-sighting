@@ -63,23 +63,23 @@ void main() {
     // the popup instead of switching screens — so it must use the
     // same muted color as the other inactive tabs, not gold.
     final faqIcon = tester.widget<RubElHizbIcon>(find.byType(RubElHizbIcon));
-    expect(faqIcon.color, const Color(0xFF9A8B5A),
+    expect(faqIcon.color, const Color(0xFF9DB1D6),
         reason: 'the inactive FAQ icon must be muted, not gold');
 
     // The active tab (Início) is gold; the inactive ones are muted.
     // (The colors still come from the theme.)
     final theme = Theme.of(tester.element(find.byKey(const Key('bottomNav'))));
     expect(theme.bottomNavigationBarTheme.selectedItemColor,
-        const Color(0xFFD4AF37),
+        const Color(0xFFECD27C),
         reason: 'only the active tab must be gold');
     expect(theme.bottomNavigationBarTheme.unselectedItemColor,
-        const Color(0xFF9A8B5A));
+        const Color(0xFF9DB1D6));
     // And the active tab really renders in gold: label and icon.
     expect(tester.widget<Text>(find.text('Início')).style?.color,
-        const Color(0xFFD4AF37));
+        const Color(0xFFECD27C));
     expect(
-        IconTheme.of(tester.element(find.byIcon(Icons.nightlight_round))).color,
-        const Color(0xFFD4AF37));
+        IconTheme.of(tester.element(find.byIcon(Icons.nightlight_round_outlined))).color,
+        const Color(0xFFECD27C));
 
     // Tabs much closer together (Allyson, 2026-12-11): the gap
     // between one tab and the next is only about the width of four
@@ -87,14 +87,14 @@ void main() {
     // spread of the standard BottomNavigationBar. Icons are 28 px
     // and labels 14 px (Allyson, 2026-12-11: bigger icons and font),
     // still close together and fitting a 390 px screen.
-    expect(tester.widget<Text>(find.text('Início')).style?.fontSize, 14.0,
-        reason: 'the nav labels must be 14 px');
+    expect(tester.widget<Text>(find.text('Início')).style?.fontSize, 13.0,
+        reason: 'the nav labels must be 13 px, como na web');
     expect(
-        IconTheme.of(tester.element(find.byIcon(Icons.nightlight_round))).size,
+        IconTheme.of(tester.element(find.byIcon(Icons.nightlight_round_outlined))).size,
         28.0,
         reason: 'the nav icons must be 28 px');
-    expect(tester.widget<RubElHizbIcon>(find.byType(RubElHizbIcon)).size, 28.0,
-        reason: 'the FAQ rub el hizb icon must be 28 px too');
+    expect(tester.widget<RubElHizbIcon>(find.byType(RubElHizbIcon)).size, 30.0,
+        reason: 'the FAQ rub el hizb icon must be 30 px, como na web');
     const labels = ['Início', 'Calendário', 'Mapa', 'FAQ', 'Configurações'];
     for (var i = 0; i < labels.length - 1; i++) {
       final left = tester.getRect(find.text(labels[i]));
@@ -102,7 +102,7 @@ void main() {
       final gap = right.left - left.right;
       expect(gap, greaterThanOrEqualTo(4.0),
           reason: 'tabs must not touch: ${labels[i]} / ${labels[i + 1]}');
-      expect(gap, lessThanOrEqualTo(16.0),
+      expect(gap, lessThanOrEqualTo(24.0),
           reason: 'tabs must be only ~four bars apart: '
               '${labels[i]} / ${labels[i + 1]} (gap $gap)');
     }

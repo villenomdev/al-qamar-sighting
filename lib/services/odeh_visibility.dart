@@ -72,17 +72,17 @@ String zoneLabelKey(VisibilityZone zone) {
 Color zoneColor(VisibilityZone zone) {
   switch (zone) {
     case VisibilityZone.easy:
-      return const Color(0xFF22C55E);
+      return const Color(0xFF1F9D4D);
     case VisibilityZone.mayNeed:
-      return const Color(0xFFA3E635);
+      return const Color(0xFFA6D94C);
     case VisibilityZone.opticalOnly:
-      return const Color(0xFFF59E0B);
+      return const Color(0xFFF0B429);
     case VisibilityZone.overHorizon:
-      return const Color(0xFFBAE6FD);
+      return const Color(0xFFE9E7DB);
     case VisibilityZone.moonSet:
-      return const Color(0xFF9CA3AF);
+      return const Color(0xFF6E7686);
     case VisibilityZone.beforeConjunction:
-      return const Color(0xFF4B5563);
+      return const Color(0xFF22262F);
   }
 }
 

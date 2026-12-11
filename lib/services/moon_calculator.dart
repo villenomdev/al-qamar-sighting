@@ -488,6 +488,52 @@ class MoonCalculator {
         .add(Duration(milliseconds: hi.difference(lo).inMilliseconds ~/ 2));
   }
 
+  /// Cycle angle in [0, 360): 0 at conjunction, 90 at first quarter,
+  /// 180 at full Moon, 270 at last quarter. This is the same angle
+  /// the web version solves on (cycleDeg in moon.ts), so the true
+  /// quarter/full instants below land on the web's local days.
+  static double cycleDeg(DateTime date) {
+    final e = elongationDeg(date);
+    return e < 0 ? e + 360 : e;
+  }
+
+  /// True instant of the phase at [targetDeg] (90/180/270) nearest
+  /// the mean instant [meanInstant]. The mean instant can be many
+  /// hours away from the true phase (Dec 2026 first quarter: mean
+  /// falls on 16 Dec local, true is 17 Dec 05:43 UTC), so this scans
+  /// a +-36 h window for the cycle crossing and bisects on the
+  /// unwrapped cycle value, like the web's findPhaseEvent. Falls
+  /// back to [meanInstant] if no crossing is found in the window.
+  static DateTime truePhaseNear(DateTime meanInstant, double targetDeg) {
+    final meanCycle = cycleDeg(meanInstant);
+    final targetU = meanCycle + _norm180(targetDeg - meanCycle);
+    double u(DateTime t) => meanCycle + _norm180(cycleDeg(t) - meanCycle);
+    var prevT = meanInstant.subtract(const Duration(hours: 36));
+    var prevV = u(prevT) - targetU;
+    for (var h = -35; h <= 36; h++) {
+      final t = meanInstant.add(Duration(hours: h));
+      final v = u(t) - targetU;
+      if (prevV <= 0 && v >= 0) {
+        var lo = prevT;
+        var hi = t;
+        for (var i = 0; i < 48; i++) {
+          final mid = lo.add(
+              Duration(milliseconds: hi.difference(lo).inMilliseconds ~/ 2));
+          if (u(mid) - targetU < 0) {
+            lo = mid;
+          } else {
+            hi = mid;
+          }
+        }
+        return lo.add(
+            Duration(milliseconds: hi.difference(lo).inMilliseconds ~/ 2));
+      }
+      prevT = t;
+      prevV = v;
+    }
+    return meanInstant;
+  }
+
   // ------------------------------------------------------------------
   // Sunset and Moonrise/Moonset in UTC for a local civil day
   // ------------------------------------------------------------------

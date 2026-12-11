@@ -21,17 +21,20 @@ void main() {
 
   test('crescent stays Waxing Crescent until first quarter', () {
     expect(moonPhaseNameKey(DateTime.utc(2026, 12, 15, 12)), 'waxingCrescent');
-    // Primeiro quarto cai em 16/12 (à tarde, no modelo médio): ao
-    // meio-dia do dia 16 o crescente ainda vale; no dia 17 já é quarto.
+    // Primeiro quarto verdadeiro cai em 17/12 05:43 UTC: ao
+    // meio-dia UTC do dia 16 o crescente ainda vale; no dia 17 já é quarto.
     expect(moonPhaseNameKey(DateTime.utc(2026, 12, 16, 12)), 'waxingCrescent');
     expect(moonPhaseNameKey(DateTime.utc(2026, 12, 17, 12)), 'firstQuarter');
   });
 
-  test('quarter and full moon dates are unchanged', () {
+  test('quarter and full moon dates are the true instants', () {
+    // Instantes verdadeiros de dez/2026 (UTC): primeiro quarto
+    // 17/12 05:43, Lua cheia 24/12 01:28, último quarto 30/12 19:00.
+    // Antes eram os médios (16/12, 24/12, 31/12 em UTC).
     final from = DateTime.utc(2026, 12, 9);
-    expect(nextFirstQuarter(from).day, 16);
+    expect(nextFirstQuarter(from).day, 17);
     expect(nextFullMoon(from).day, 24);
-    expect(nextLastQuarter(from).day, 31);
+    expect(nextLastQuarter(from).day, 30);
     expect(nextNewMoon(from).day, 9);
   });
 

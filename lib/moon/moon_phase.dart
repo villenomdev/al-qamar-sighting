@@ -79,14 +79,16 @@ bool isWaxing(DateTime date) => moonPhaseFraction(date) < 0.5;
 /// dia local seguinte já é Crescente (Hilal). Sem [longitude], vale a
 /// regra antiga por idade média em UTC. Os demais limites de fase
 /// (primeiro quarto, cheia, último quarto) não mudam.
-String moonPhaseNameKey(DateTime date, {double? longitude}) {
+String moonPhaseNameKey(DateTime date,
+    {double? longitude, String? countryCode}) {
   final age = moonAge(date);
   if (longitude != null) {
     final elongation = MoonCalculator.elongationDeg(date);
     if (elongation.abs() <= 22.5) {
-      final conjunctionDay =
-          _localCalendarDay(_trueConjunctionNearest(date), longitude);
-      final day = _localCalendarDay(date, longitude);
+      final conjunctionDay = _localCalendarDay(
+          _trueConjunctionNearest(date), longitude,
+          countryCode: countryCode);
+      final day = _localCalendarDay(date, longitude, countryCode: countryCode);
       if (day == conjunctionDay) return 'newMoon';
       return elongation < 0 ? 'urjoon' : 'waxingCrescent';
     }
@@ -101,8 +103,10 @@ String moonPhaseNameKey(DateTime date, {double? longitude}) {
 
 /// Dia do calendário local (ano/mês/dia, sem hora) do instante [utc]
 /// no fuso estimado pela [longitude] do local de observação.
-DateTime _localCalendarDay(DateTime utc, double longitude) {
-  final local = utcToLocalWallClock(utc.toUtc(), longitude);
+DateTime _localCalendarDay(DateTime utc, double longitude,
+    {String? countryCode}) {
+  final local =
+      utcToLocalWallClock(utc.toUtc(), longitude, countryCode: countryCode);
   return DateTime(local.year, local.month, local.day);
 }
 
@@ -144,7 +148,8 @@ DateTime nextNewMoon(DateTime from) => _nextAgeDate(from, 0);
 /// para a conjunção VERDADEIRA (elongação 0) pelo motor Meeus, para
 /// o dia local da conjunção bater com a conjunção astronômica no
 /// fuso do local de observação.
-DateTime nextConjunction(DateTime from, {double? longitude}) {
+DateTime nextConjunction(DateTime from,
+    {double? longitude, String? countryCode}) {
   final mean = nextNewMoon(from);
   if (longitude == null) return mean;
   return MoonCalculator.trueConjunctionNear(mean);
@@ -156,7 +161,8 @@ DateTime nextConjunction(DateTime from, {double? longitude}) {
 /// Se a conjunção verdadeira resolvida cair depois de [from] (possível
 /// nas horas logo após a conjunção média, quando a verdadeira ainda não
 /// aconteceu), volta mais um mês sinódico, para a conjunção anterior.
-DateTime previousConjunction(DateTime from, {double? longitude}) {
+DateTime previousConjunction(DateTime from,
+    {double? longitude, String? countryCode}) {
   final synodicMinutes = (synodicMonth * 1440).round();
   var mean = nextNewMoon(from).subtract(Duration(minutes: synodicMinutes));
   var conj =
@@ -181,8 +187,9 @@ DateTime previousConjunction(DateTime from, {double? longitude}) {
 /// dia seguinte, ex.: 9/10 de dez.), que são os dias possíveis para o
 /// avistamento: ver [upcomingLunarEvents], que usa este hilal como
 /// início do intervalo.
-DateTime currentHilal(DateTime from, {double? longitude}) =>
-    previousConjunction(from, longitude: longitude)
+DateTime currentHilal(DateTime from,
+        {double? longitude, String? countryCode}) =>
+    previousConjunction(from, longitude: longitude, countryCode: countryCode)
         .add(const Duration(days: 1));
 
 /// Data do primeiro crescente (hilal) após a conjunção: a conjunção
@@ -194,19 +201,38 @@ DateTime currentHilal(DateTime from, {double? longitude}) =>
 /// data da conjunção em si.
 /// Com [longitude], a conjunção é a verdadeira no fuso do local de
 /// observação (ver [nextConjunction]); sem, a média, como antes.
-DateTime nextHilal(DateTime from, {double? longitude}) =>
-    nextConjunction(from, longitude: longitude).add(const Duration(days: 1));
+DateTime nextHilal(DateTime from, {double? longitude, String? countryCode}) =>
+    nextConjunction(from, longitude: longitude, countryCode: countryCode)
+        .add(const Duration(days: 1));
 
-/// Próximo primeiro quarto: idade ~7,38 dias.
+/// Próxima ocorrência VERDADEIRA da fase em [targetDeg] (90/180/270)
+/// depois de [from]: parte do instante médio de idade alvo e resolve
+/// para a elongação verdadeira no motor Meeus, como a conjunção e
+/// como a versão web (findPhaseEvent em moon.ts). O instante médio
+/// pode cair no dia local errado (dez/2026: primeiro quarto médio
+/// em 16/12 em Recife, verdadeiro em 17/12 02:43 locais), então os
+/// quartos e a Lua cheia usam o instante verdadeiro. Se o verdadeiro
+/// já passou (a média ainda está no futuro), vale o do ciclo seguinte.
+DateTime _nextTruePhase(DateTime from, double targetAge, double targetDeg) {
+  final mean = _nextAgeDate(from, targetAge);
+  final candidate = MoonCalculator.truePhaseNear(mean, targetDeg);
+  if (candidate.isAfter(from)) return candidate;
+  final nextMean = mean
+      .add(Duration(minutes: (synodicMonth * 1440).round()));
+  return MoonCalculator.truePhaseNear(nextMean, targetDeg);
+}
+
+/// Próximo primeiro quarto verdadeiro: ciclo 90°, idade ~7,38 dias.
 DateTime nextFirstQuarter(DateTime from) =>
-    _nextAgeDate(from, synodicMonth * 0.25);
+    _nextTruePhase(from, synodicMonth * 0.25, 90);
 
-/// Próxima Lua cheia: idade ~14,77 dias.
-DateTime nextFullMoon(DateTime from) => _nextAgeDate(from, synodicMonth * 0.5);
+/// Próxima Lua cheia verdadeira: ciclo 180°, idade ~14,77 dias.
+DateTime nextFullMoon(DateTime from) =>
+    _nextTruePhase(from, synodicMonth * 0.5, 180);
 
-/// Próximo último quarto: idade ~22,15 dias.
+/// Próximo último quarto verdadeiro: ciclo 270°, idade ~22,15 dias.
 DateTime nextLastQuarter(DateTime from) =>
-    _nextAgeDate(from, synodicMonth * 0.75);
+    _nextTruePhase(from, synodicMonth * 0.75, 270);
 
 /// Próximo urjoon al-qadeem (Lua velha): o último crescente visível antes
 /// da conjunção, com idade em torno de 27,5 dias.
@@ -237,12 +263,15 @@ class LunarEvent {
 /// conjunção e mostra sempre os dois dias anteriores a ela
 /// (correção de Allyson, 2026-12-11): conjunção em 7 de jan. →
 /// Urjoon em 5/6 de jan. Sem [longitude], usam a conjunção média,
-/// como antes. Os quartos e a Lua cheia continuam médios nos dois
-/// casos.
-List<LunarEvent> upcomingLunarEvents(DateTime from, {double? longitude}) {
-  final conjunction = nextConjunction(from, longitude: longitude);
+/// como antes. Os quartos e a Lua cheia são os instantes
+/// VERDADEIROS nos dois casos (ver [_nextTruePhase]), como na web.
+List<LunarEvent> upcomingLunarEvents(DateTime from,
+    {double? longitude, String? countryCode}) {
+  final conjunction =
+      nextConjunction(from, longitude: longitude, countryCode: countryCode);
   final hilal = conjunction.add(const Duration(days: 1));
-  final current = currentHilal(from, longitude: longitude);
+  final current =
+      currentHilal(from, longitude: longitude, countryCode: countryCode);
   final urjoonStart = conjunction.subtract(const Duration(days: 2));
   final events = <LunarEvent>[
     // Crescente (avistamento): os dois dias seguintes à conjunção
@@ -281,10 +310,14 @@ List<LunarEvent> upcomingLunarEvents(DateTime from, {double? longitude}) {
 /// das fases"; sem ela, vale o mês em UTC e a conjunção média.
 /// Um mês de 31 dias pode ter duas ocorrências da mesma fase, e
 /// as duas aparecem, em ordem cronológica.
-List<LunarEvent> lunarEventsInMonth(DateTime month, {double? longitude}) {
+List<LunarEvent> lunarEventsInMonth(DateTime month,
+    {double? longitude, String? countryCode}) {
   final offset = longitude == null
       ? Duration.zero
-      : Duration(minutes: (timezoneOffsetHours(longitude) * 60).round());
+      : Duration(
+          minutes:
+              (timezoneOffsetHours(longitude, countryCode: countryCode) * 60)
+                  .round());
   // Limites do mês como relógio de parede local, guardados em UTC
   // para comparar com os campos locais de cada evento.
   final localStart = DateTime.utc(month.year, month.month, 1);
@@ -293,8 +326,9 @@ List<LunarEvent> lunarEventsInMonth(DateTime month, {double? longitude}) {
   final endUtc = localEnd.subtract(offset);
 
   bool inMonth(DateTime utc) {
-    final local =
-        longitude == null ? utc.toUtc() : utcToLocalWallClock(utc, longitude);
+    final local = longitude == null
+        ? utc.toUtc()
+        : utcToLocalWallClock(utc, longitude, countryCode: countryCode);
     return !local.isBefore(localStart) && local.isBefore(localEnd);
   }
 
@@ -308,7 +342,8 @@ List<LunarEvent> lunarEventsInMonth(DateTime month, {double? longitude}) {
   // depois), com as mesmas regras da lista "Datas das fases".
   var cursor = startUtc.subtract(const Duration(days: 4));
   while (true) {
-    var conjunction = nextConjunction(cursor, longitude: longitude);
+    var conjunction =
+        nextConjunction(cursor, longitude: longitude, countryCode: countryCode);
     // Logo depois da conjunção verdadeira e antes da média, o
     // resolvedor devolve a mesma conjunção (já passada): avança um
     // ciclo para pegar a seguinte, senão o laço não anda.
@@ -316,6 +351,7 @@ List<LunarEvent> lunarEventsInMonth(DateTime month, {double? longitude}) {
       conjunction = nextConjunction(
         conjunction.add(Duration(minutes: (synodicMonth * 1440).round())),
         longitude: longitude,
+        countryCode: countryCode,
       );
     }
     if (conjunction.isAfter(endUtc.add(const Duration(days: 4)))) break;
@@ -333,8 +369,8 @@ List<LunarEvent> lunarEventsInMonth(DateTime month, {double? longitude}) {
     cursor = conjunction.add(const Duration(minutes: 1));
   }
 
-  // Quartos e Lua cheia (médios, como na tela inicial): todas as
-  // ocorrências dentro do mês.
+  // Quartos e Lua cheia verdadeiros (como na tela inicial): todas
+  // as ocorrências dentro do mês.
   for (final (key, next) in [
     ('firstQuarter', nextFirstQuarter),
     ('fullMoon', nextFullMoon),

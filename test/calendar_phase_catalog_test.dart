@@ -89,9 +89,9 @@ void main() {
     // Crescente (avistamento): os dois dias seguintes à conjunção.
     expect(localDay(byKey['crescentSighting']!.date), 9);
     expect(localDay(byKey['crescentSighting']!.endDate!), 10);
-    expect(localDay(byKey['firstQuarter']!.date), 16);
-    expect(localDay(byKey['fullMoon']!.date), 24);
-    expect(localDay(byKey['lastQuarter']!.date), 31);
+    expect(localDay(byKey['firstQuarter']!.date), 17);
+    expect(localDay(byKey['fullMoon']!.date), 23);
+    expect(localDay(byKey['lastQuarter']!.date), 30);
   });
 
   test('month phase catalog strings exist in all 15 languages', () {
@@ -147,7 +147,7 @@ void main() {
       isA<Card>(),
       reason: 'the catalog must be a theme Card, like the other blocks',
     );
-    expect(find.text('Fases da Lua do mês'), findsOneWidget);
+    expect(find.text('Datas das fases'), findsOneWidget);
 
     // As principais fases de dezembro de 2026, só com as datas.
     for (final text in [
@@ -158,11 +158,11 @@ void main() {
       'Crescente (avistamento)',
       '9/10 de dez.',
       'Primeiro quarto',
-      '16 de dez.',
+      '17 de dez.',
       'Lua cheia',
-      '24 de dez.',
+      '23 de dez.',
       '1 de dez.',
-      '31 de dez.',
+      '30 de dez.',
     ]) {
       expect(
         find.descendant(of: catalog, matching: find.text(text)),
@@ -171,7 +171,7 @@ void main() {
       );
     }
 
-    // Dezembro de 2026 tem dois últimos quartos (1 e 31 de dez.).
+    // Dezembro de 2026 tem dois últimos quartos (1 e 30 de dez.).
     expect(
       find.descendant(of: catalog, matching: find.text('Último quarto')),
       findsNWidgets(2),
@@ -206,9 +206,9 @@ void main() {
       '26/27 Jumada al-Akhirah 1448',
       '28 Jumada al-Akhirah 1448',
       '29 Jumada al-Akhirah 1448 / 1 Rajab 1448',
-      '7 Rajab 1448',
-      '15 Rajab 1448',
-      '22 Rajab 1448',
+      '8 Rajab 1448',
+      '14 Rajab 1448',
+      '21 Rajab 1448',
     ]) {
       expect(
         find.descendant(of: catalog, matching: find.text(text)),

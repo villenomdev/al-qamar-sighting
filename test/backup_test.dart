@@ -222,9 +222,9 @@ void main() {
     expect(find.text('Backup'), findsOneWidget);
     expect(find.text('Importar backup'), findsOneWidget);
     expect(find.text('Exportar backup'), findsOneWidget);
-    expect(find.byIcon(Icons.download), findsOneWidget,
+    expect(find.byIcon(Icons.download_outlined), findsOneWidget,
         reason: 'import uses the down-arrow-into-tray icon');
-    expect(find.byIcon(Icons.upload), findsOneWidget,
+    expect(find.byIcon(Icons.upload_outlined), findsOneWidget,
         reason: 'export uses the up-arrow-out-of-the-box icon');
 
     await tester.tap(find.byKey(const Key('importBackupTile')));

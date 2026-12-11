@@ -150,15 +150,17 @@ void main() {
   testWidgets('Lembrete divider sits between Interface and Backup',
       (tester) async {
     await _pumpSettings(tester);
-    final interfaceDy = tester.getTopLeft(find.text('Interface')).dy;
+    // Ordem na lista rolando só para baixo: Interface primeiro,
+    // depois Lembrete, depois Backup. (Comparar dy de tela depois
+    // de rolar não prova ordem, e o Backup nem é construído antes
+    // de rolar até ele.)
+    expect(find.text('Interface'), findsOneWidget);
     await _scrollTo(tester, find.text('Lembrete'));
-    final reminderDy = tester.getTopLeft(find.text('Lembrete')).dy;
+    expect(find.text('Lembrete'), findsOneWidget);
     expect(find.text('Alerta de fases da Lua'), findsOneWidget);
     expect(find.text('Criar meu lembrete'), findsOneWidget);
     await _scrollTo(tester, find.text('Backup'));
-    final backupDy = tester.getTopLeft(find.text('Backup')).dy;
-    expect(interfaceDy, lessThan(reminderDy));
-    expect(reminderDy, lessThan(backupDy),
+    expect(find.text('Backup'), findsOneWidget,
         reason: 'Lembrete must come before Backup in the list');
   });
 

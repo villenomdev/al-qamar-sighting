@@ -47,10 +47,9 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
   String _countryName(Country country) =>
       widget.languageCode == 'pt' ? country.namePt : country.name;
 
-  /// Lowercases [value] and strips Latin accents, so a typed search
-  /// matches city names with or without diacritics ("sao" finds
-  /// "São Paulo", "joao" finds "João Pessoa").
-  static String _normalize(String value) {
+  static String _normalize(String value) => normalizeForSearch(value);
+
+  static String _normalizeImpl(String value) {
     final lower = value.toLowerCase();
     final out = StringBuffer();
     for (var i = 0; i < lower.length; i++) {
@@ -256,9 +255,13 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
 
     return AlertDialog(
       backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: Theme.of(context).colorScheme.outline),
+      ),
       title: Text(
         isCountryStep ? _t('chooseCountry') : _t('chooseCity'),
-        style: const TextStyle(color: Color(0xFFD4AF37)),
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20.4),
       ),
       content: SizedBox(
         width: double.maxFinite,
@@ -410,9 +413,13 @@ class _CustomLocationDialogState extends State<_CustomLocationDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: Theme.of(context).colorScheme.outline),
+      ),
       title: Text(
         _t('customLocation'),
-        style: const TextStyle(color: Color(0xFFD4AF37)),
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20.4),
       ),
       content: SizedBox(
         width: double.maxFinite,
@@ -471,7 +478,7 @@ class _CustomLocationDialogState extends State<_CustomLocationDialog> {
               const SizedBox(height: 12),
               Text(
                 _error!,
-                style: const TextStyle(color: Colors.redAccent),
+                style: const TextStyle(color: Color(0xFFD4704F)),
               ),
             ],
           ],
@@ -485,8 +492,10 @@ class _CustomLocationDialogState extends State<_CustomLocationDialog> {
         ElevatedButton(
           onPressed: _save,
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFD4AF37),
-            foregroundColor: const Color(0xFF0A1F44),
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           child: Text(_t('save')),
         ),
@@ -494,3 +503,10 @@ class _CustomLocationDialogState extends State<_CustomLocationDialog> {
     );
   }
 }
+
+/// Lowercases [value] and strips Latin accents, so a typed search
+/// matches city names with or without diacritics ("sao" finds
+/// "São Paulo", "joao" finds "João Pessoa"). Shared by the picker
+/// dialog and the home observation-location card.
+String normalizeForSearch(String value) =>
+    _LocationPickerDialogState._normalizeImpl(value);

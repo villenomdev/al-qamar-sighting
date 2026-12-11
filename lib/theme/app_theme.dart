@@ -81,7 +81,9 @@ class AppPalette {
     required this.background,
     required this.surface,
     required this.accent,
+    required this.accentBright,
     required this.accentDark,
+    required this.surfaceAlt,
     required this.text,
     required this.textDim,
     required this.unselectedNav,
@@ -93,7 +95,13 @@ class AppPalette {
   final Color background;
   final Color surface;
   final Color accent;
+
+  /// Dourado claro dos títulos e valores na versão web (#ECD27C).
+  final Color accentBright;
   final Color accentDark;
+
+  /// Superfície alternativa (cartões internos) da versão web.
+  final Color surfaceAlt;
   final Color text;
   final Color textDim;
   final Color unselectedNav;
@@ -112,13 +120,15 @@ AppPalette appPaletteFor(String theme) {
       // e acento dourado escuro (o dourado claro não leria sobre branco).
       return const AppPalette(
         brightness: Brightness.light,
-        background: Color(0xFFFAF6EC),
+        background: Color(0xFFEDF1F7),
         surface: Color(0xFFFFFFFF),
-        accent: Color(0xFF8C6D1F),
+        surfaceAlt: Color(0xFFE6ECF5),
+        accent: Color(0xFF9C7C1E),
+        accentBright: Color(0xFF7D5F0E),
         accentDark: Color(0xFF755A18),
-        text: Color(0xFF0A1F44),
-        textDim: Color(0xFF4A5568),
-        unselectedNav: Color(0xFF8A7B45),
+        text: Color(0xFF1B2A4A),
+        textDim: Color(0xFF5D6F8F),
+        unselectedNav: Color(0xFF5D6F8F),
         onAccent: Color(0xFFFFFFFF),
         calligraphyColor: Colors.black,
       );
@@ -127,13 +137,15 @@ AppPalette appPaletteFor(String theme) {
       // texto verde-água bem escuro e acento verde-água escuro.
       return const AppPalette(
         brightness: Brightness.light,
-        background: Color(0xFFCDEAE6),
-        surface: Color(0xFFF2FAF8),
-        accent: Color(0xFF00695C),
+        background: Color(0xFFD7F0EE),
+        surface: Color(0xFFF2FBFA),
+        surfaceAlt: Color(0xFFDCF2EF),
+        accent: Color(0xFF0E7C86),
+        accentBright: Color(0xFF075E66),
         accentDark: Color(0xFF004D40),
-        text: Color(0xFF07332E),
-        textDim: Color(0xFF47635E),
-        unselectedNav: Color(0xFF5F8A83),
+        text: Color(0xFF0C3038),
+        textDim: Color(0xFF4A737C),
+        unselectedNav: Color(0xFF4A737C),
         onAccent: Color(0xFFFFFFFF),
         calligraphyColor: Colors.black,
       );
@@ -143,27 +155,34 @@ AppPalette appPaletteFor(String theme) {
       return const AppPalette(
         brightness: Brightness.dark,
         background: Color(0xFF000000),
-        surface: Color(0xFF161616),
+        surface: Color(0xFF121212),
+        surfaceAlt: Color(0xFF0A0A0A),
         accent: Color(0xFFD4AF37),
+        accentBright: Color(0xFFECD27C),
         accentDark: Color(0xFFC9A227),
-        text: Color(0xFFF5E9C8),
-        textDim: Color(0xFFBFBFBF),
-        unselectedNav: Color(0xFF9A8B5A),
+        text: Color(0xFFF0E3B2),
+        textDim: Color(0xFFA6A6A6),
+        unselectedNav: Color(0xFFA6A6A6),
         onAccent: Color(0xFF0A1F44),
       );
     case themeDark:
     default:
-      // Alcorão Azul: o tema atual, azul-marinho e dourado.
+      // Alcorão Azul: azul-marinho profundo e dourado, nas cores da
+      // versão web (fundo #071731, superfícies #0C2247, texto
+      // secundário azul-acinzentado claro), para o app instalado
+      // ficar igual à web que Allyson refinou (2026-12-11).
       return const AppPalette(
         brightness: Brightness.dark,
-        background: Color(0xFF0A1F44),
-        surface: Color(0xFF0B2447),
+        background: Color(0xFF071631),
+        surface: Color(0xFF0C2247),
+        surfaceAlt: Color(0xFF0A1C3A),
         accent: Color(0xFFD4AF37),
+        accentBright: Color(0xFFECD27C),
         accentDark: Color(0xFFC9A227),
-        text: Color(0xFFF5E9C8),
-        textDim: Color(0xFFD8CBA0),
-        unselectedNav: Color(0xFF9A8B5A),
-        onAccent: Color(0xFF0A1F44),
+        text: Color(0xFFF0E3B2),
+        textDim: Color(0xFF9DB1D6),
+        unselectedNav: Color(0xFF9DB1D6),
+        onAccent: Color(0xFF231A02),
       );
   }
 }
@@ -176,19 +195,29 @@ TextTheme buildAppTextTheme({
   double fontScale = kFontScale,
   Color textColor = const Color(0xFFF5E9C8),
   Color textDimColor = const Color(0xFFD8CBA0),
-  Color accentColor = const Color(0xFFD4AF37),
+  Color accentColor = const Color(0xFFECD27C),
 }) {
   TextStyle scaled(double size, Color color, [FontWeight? weight]) =>
       TextStyle(fontSize: size * fontScale, color: color, fontWeight: weight);
+  // Títulos serifados, como na versão web (data, nome da fase,
+  // horários e títulos de cartão em serifada dourada). 'serif' é a
+  // família genérica do sistema (Noto Serif no Android), então não
+  // precisa embutir arquivo de fonte no app.
+  TextStyle serif(double size, Color color, [FontWeight? weight]) => TextStyle(
+        fontSize: size * fontScale,
+        color: color,
+        fontWeight: weight,
+        fontFamily: 'serif',
+      );
   return TextTheme(
-    displayLarge: scaled(57, textColor),
-    displayMedium: scaled(45, textColor),
-    displaySmall: scaled(36, textColor),
-    headlineLarge: scaled(32, textColor),
-    headlineMedium: scaled(28, textColor),
-    headlineSmall: scaled(24, textColor),
-    titleLarge: scaled(22, accentColor, FontWeight.bold),
-    titleMedium: scaled(16, accentColor, FontWeight.bold),
+    displayLarge: serif(57, textColor),
+    displayMedium: serif(45, textColor),
+    displaySmall: serif(36, textColor),
+    headlineLarge: serif(32, textColor),
+    headlineMedium: serif(28, textColor),
+    headlineSmall: serif(24, textColor),
+    titleLarge: serif(22, accentColor, FontWeight.bold),
+    titleMedium: serif(16, accentColor, FontWeight.bold),
     titleSmall: scaled(14, textColor),
     bodyLarge: scaled(16, textColor),
     bodyMedium: scaled(14, textColor),
@@ -214,22 +243,35 @@ ThemeData buildAppTheme(String theme, {double fontScale = kFontScale}) {
       onSecondary: palette.onAccent,
       surface: palette.surface,
       onSurface: palette.text,
+      tertiary: palette.accentBright,
+      onSurfaceVariant: palette.textDim,
+      surfaceContainerHighest: palette.surfaceAlt,
+      outline: palette.accent.withOpacity(0.30),
       error: isDark ? const Color(0xFFFF8A80) : const Color(0xFFB3261E),
       onError: isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: palette.surface,
+      // Na web o cabeçalho tem a mesma cor do fundo da tela, sem a
+      // faixa mais clara que o APK mostrava (2026-12-11).
+      backgroundColor: palette.background,
       foregroundColor: palette.accent,
       centerTitle: true,
+      elevation: 0,
+      scrolledUnderElevation: 0,
     ),
     bottomNavigationBarTheme: BottomNavigationBarThemeData(
       backgroundColor: palette.surface,
-      selectedItemColor: palette.accent,
+      selectedItemColor: palette.accentBright,
       unselectedItemColor: palette.unselectedNav,
     ),
     cardTheme: CardTheme(
       color: palette.surface,
       margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 0),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: palette.accent.withOpacity(0.30)),
+      ),
     ),
     dialogTheme: DialogTheme(
       backgroundColor: palette.surface,
@@ -243,7 +285,7 @@ ThemeData buildAppTheme(String theme, {double fontScale = kFontScale}) {
       fontScale: fontScale,
       textColor: palette.text,
       textDimColor: palette.textDim,
-      accentColor: palette.accent,
+      accentColor: palette.accentBright,
     ),
     iconTheme: IconThemeData(color: palette.accent),
     floatingActionButtonTheme: FloatingActionButtonThemeData(

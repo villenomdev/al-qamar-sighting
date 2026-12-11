@@ -47,7 +47,7 @@ Future<void> main() async {
 /// quatro barras verticais ("||||") a 14 px (Allyson, 2026-12-11).
 /// As abas ficam juntas no centro da barra, em vez de espalhadas
 /// por toda a largura da tela como no BottomNavigationBar padrão.
-const double kNavItemGap = 10.0;
+const double kNavItemGap = 16.0;
 
 class AlQamarApp extends StatefulWidget {
   /// Agendador de notificações dos lembretes; os testes injetam um
@@ -367,8 +367,15 @@ class _AlQamarAppState extends State<AlQamarApp> {
             data: IconThemeData(color: color, size: 28),
             child: icon,
           ),
-          const SizedBox(height: 2),
-          Text(label, style: TextStyle(fontSize: 14, color: color)),
+          const SizedBox(height: 4),
+          Text(label,
+              style: TextStyle(
+                fontSize: 13,
+                color: color,
+                fontFamily: selected ? 'serif' : null,
+                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                letterSpacing: -0.3,
+              )),
         ],
       ),
     );
@@ -405,10 +412,13 @@ class _AlQamarAppState extends State<AlQamarApp> {
         // O catálogo de fases do mês usa o dia local do local de
         // observação, como a lista da tela inicial.
         longitude: _location.longitude,
+        latitude: _location.latitude,
+        countryCode: _location.countryCode,
       ),
       MapScreen(
         languageCode: _languageCode,
         location: _location,
+        calligraphyColor: palette.calligraphyColor,
       ),
       SettingsScreen(
         languageCode: _languageCode,
@@ -428,6 +438,7 @@ class _AlQamarAppState extends State<AlQamarApp> {
         reminders: _reminderData.reminders,
         onReminderCreated: _createReminder,
         onReminderDeleted: _deleteReminder,
+        calligraphyColor: palette.calligraphyColor,
       ),
     ];
 
@@ -462,7 +473,12 @@ class _AlQamarAppState extends State<AlQamarApp> {
           body: screens[_currentIndex],
           bottomNavigationBar: Container(
             key: const Key('bottomNav'),
-            color: palette.surface,
+            decoration: BoxDecoration(
+              color: palette.surface,
+              border: Border(
+                top: BorderSide(color: palette.accent.withOpacity(0.30)),
+              ),
+            ),
             padding: const EdgeInsets.symmetric(vertical: 8),
             // Linha de abas feita à mão em vez do BottomNavigationBar
             // padrão: o padrão espalha as 5 abas por toda a largura
@@ -480,29 +496,29 @@ class _AlQamarAppState extends State<AlQamarApp> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _navItem(
-                    icon: const Icon(Icons.nightlight_round),
+                    icon: const Icon(Icons.nightlight_round_outlined),
                     label: t('home', _languageCode),
                     selected: _currentIndex == 0,
                     onTap: () => setState(() => _currentIndex = 0),
-                    selectedColor: palette.accent,
+                    selectedColor: palette.accentBright,
                     unselectedColor: palette.unselectedNav,
                   ),
                   const SizedBox(width: kNavItemGap),
                   _navItem(
-                    icon: const Icon(Icons.calendar_month),
+                    icon: const Icon(Icons.calendar_month_outlined),
                     label: t('calendar', _languageCode),
                     selected: _currentIndex == 1,
                     onTap: () => setState(() => _currentIndex = 1),
-                    selectedColor: palette.accent,
+                    selectedColor: palette.accentBright,
                     unselectedColor: palette.unselectedNav,
                   ),
                   const SizedBox(width: kNavItemGap),
                   _navItem(
-                    icon: const Icon(Icons.map),
+                    icon: const Icon(Icons.map_outlined),
                     label: t('map', _languageCode),
                     selected: _currentIndex == 2,
                     onTap: () => setState(() => _currentIndex = 2),
-                    selectedColor: palette.accent,
+                    selectedColor: palette.accentBright,
                     unselectedColor: palette.unselectedNav,
                   ),
                   const SizedBox(width: kNavItemGap),
@@ -511,23 +527,23 @@ class _AlQamarAppState extends State<AlQamarApp> {
                     // selecionada (abre o pop-up), então o rub el hizb
                     // não pode ficar com a cor da aba ativa.
                     icon: RubElHizbIcon(
-                      size: 28,
+                      size: 30,
                       color: palette.unselectedNav,
                     ),
                     label: t('faq', _languageCode),
                     selected: false,
                     // Aba FAQ: abre o pop-up de ajuda e NÃO troca de tela.
                     onTap: () => showFaqDialog(context, _languageCode),
-                    selectedColor: palette.accent,
+                    selectedColor: palette.accentBright,
                     unselectedColor: palette.unselectedNav,
                   ),
                   const SizedBox(width: kNavItemGap),
                   _navItem(
-                    icon: const Icon(Icons.settings),
+                    icon: const Icon(Icons.settings_outlined),
                     label: t('settings', _languageCode),
                     selected: _currentIndex == 3,
                     onTap: () => setState(() => _currentIndex = 3),
-                    selectedColor: palette.accent,
+                    selectedColor: palette.accentBright,
                     unselectedColor: palette.unselectedNav,
                   ),
                 ],

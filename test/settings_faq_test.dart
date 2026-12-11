@@ -65,7 +65,8 @@ void main() {
         reason: 'the "?" button must not be in the home AppBar anymore');
     expect(
         find.descendant(
-            of: find.byType(AppBar), matching: find.byIcon(Icons.settings)),
+            of: find.byType(AppBar),
+            matching: find.byIcon(Icons.settings_outlined)),
         findsNothing,
         reason: 'the settings gear must not be in the home AppBar anymore');
 
@@ -81,6 +82,11 @@ void main() {
     // (Allyson, 2026-12-11).
     expect(find.text('O que é o método de observação do Urjoon Al-Qadeem?'),
         findsOneWidget);
+    await tester.ensureVisible(
+        find.text('O que é o método de observação do Urjoon Al-Qadeem?'));
+    await tester
+        .tap(find.text('O que é o método de observação do Urjoon Al-Qadeem?'));
+    await tester.pumpAndSettle();
     expect(
         find.text(
             'O Urjoon Al-Qadeem é a Lua velha: o último crescente minguante visível de manhã, no horizonte leste, antes do nascer do sol e da conjunção. Observá-lo nas últimas manhãs do mês ajuda a estimar quanto falta para a conjunção e, assim, indicar quando procurar o hilal e quando o mês seguinte deve começar. É um sinal de preparação: a confirmação continua sendo o avistamento do hilal ao pôr do sol.'),
@@ -91,6 +97,9 @@ void main() {
     // Nova pergunta sobre o criador do app (Allyson, 2026-12-11):
     // a resposta em português é o texto exato dele.
     expect(find.text('Quem é o criador do app?'), findsOneWidget);
+    await tester.ensureVisible(find.text('Quem é o criador do app?'));
+    await tester.tap(find.text('Quem é o criador do app?'));
+    await tester.pumpAndSettle();
     expect(
         find.text(
             'Assalamu alaykum. Meu nome é Allyson, muçulmano brasileiro e convertido ao Islam desde 2021. Nascido e criado em Recife, Pernambuco. Sou grato ao Centro Islâmico do Recife por ter me acolhido e ajudado nessa jornada.'),
@@ -99,11 +108,19 @@ void main() {
     // e o objetivo do app.
     expect(find.text('O que está escrito na caligrafia no topo do app?'),
         findsOneWidget);
+    await tester.ensureVisible(
+        find.text('O que está escrito na caligrafia no topo do app?'));
+    await tester
+        .tap(find.text('O que está escrito na caligrafia no topo do app?'));
+    await tester.pumpAndSettle();
     expect(
         find.text(
             'Na caligrafia está escrito رؤية القمر, que se lê Ru’yat al-Qamar e significa "o avistamento da Lua".'),
         findsOneWidget);
     expect(find.text('Qual objetivo do app?'), findsOneWidget);
+    await tester.ensureVisible(find.text('Qual objetivo do app?'));
+    await tester.tap(find.text('Qual objetivo do app?'));
+    await tester.pumpAndSettle();
     expect(
         find.text(
             'O objetivo do app é auxiliar os muçulmanos que fazem avistamentos da Lua a catalogar suas observações: registrar quando a Lua foi vista, onde e como, para acompanhar o início dos meses do calendário islâmico.'),
@@ -114,11 +131,11 @@ void main() {
         lessThan(tester.getTopLeft(find.text('As fases da Lua')).dy),
         reason: 'the purpose question must be the first FAQ section');
 
-    await tester.tap(find.text('Fechar'));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('faqDialog')), findsNothing);
     // The FAQ tab does not switch screens: we are still on Home.
-    expect(find.byIcon(Icons.nightlight_round), findsWidgets);
+    expect(find.byIcon(Icons.nightlight_round_outlined), findsWidgets);
     expect(find.text('Início'), findsOneWidget);
   });
 
@@ -154,8 +171,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('languageDialog')), findsNothing);
-    expect(find.text('Settings'), findsWidgets,
-        reason: 'the Settings title must switch to English');
+    expect(find.text('Settings'), findsOneWidget,
+        reason: 'the Settings tab label must switch to English');
     expect(find.text('Home'), findsOneWidget,
         reason: 'the bottom navigation must switch to English too');
     expect(find.text('Interface'), findsWidgets);
@@ -178,10 +195,18 @@ void main() {
     expect(find.text('Who is the creator of the app?'), findsOneWidget);
     expect(find.text('What is the Urjoon Al-Qadeem observation method?'),
         findsOneWidget);
+    await tester.ensureVisible(
+        find.text('What is the Urjoon Al-Qadeem observation method?'));
+    await tester
+        .tap(find.text('What is the Urjoon Al-Qadeem observation method?'));
+    await tester.pumpAndSettle();
     expect(
         find.text(
             'Urjoon Al-Qadeem is the old Moon: the last waning crescent visible in the morning, on the eastern horizon, before sunrise and conjunction. Observing it on the last mornings of the month helps estimate how long remains until conjunction, indicating when to look for the hilal and when the next month should begin. It is a sign to prepare: confirmation still comes from sighting the hilal at sunset.'),
         findsOneWidget);
+    await tester.ensureVisible(find.text('Who is the creator of the app?'));
+    await tester.tap(find.text('Who is the creator of the app?'));
+    await tester.pumpAndSettle();
     expect(
         find.text(
             'Assalamu alaykum. My name is Allyson, a Brazilian Muslim and a convert to Islam since 2021. Born and raised in Recife, Pernambuco. I am grateful to the Centro Islâmico do Recife for welcoming me and helping me on this journey.'),
@@ -189,11 +214,19 @@ void main() {
     expect(
         find.text('What is written in the calligraphy at the top of the app?'),
         findsOneWidget);
+    await tester.ensureVisible(
+        find.text('What is written in the calligraphy at the top of the app?'));
+    await tester.tap(
+        find.text('What is written in the calligraphy at the top of the app?'));
+    await tester.pumpAndSettle();
     expect(
         find.text(
             'The calligraphy reads رؤية القمر, pronounced Ru’yat al-Qamar, which means "the sighting of the Moon".'),
         findsOneWidget);
     expect(find.text('What is the purpose of the app?'), findsOneWidget);
+    await tester.ensureVisible(find.text('What is the purpose of the app?'));
+    await tester.tap(find.text('What is the purpose of the app?'));
+    await tester.pumpAndSettle();
     expect(
         find.text(
             'The purpose of the app is to help Muslims who sight the Moon to catalog their observations: record when the Moon was seen, where and how, to follow the start of the months of the Islamic calendar.'),

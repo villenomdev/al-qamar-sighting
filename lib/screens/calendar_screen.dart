@@ -48,7 +48,9 @@ import '../moon/moon_phase.dart';
 import '../services/hijri_calendar.dart';
 import '../services/persian_calendar.dart';
 import '../services/sighting_store.dart';
+import '../services/moon_calculator.dart';
 import '../widgets/moon_painter.dart';
+import '../widgets/star_pattern_background.dart';
 
 class CalendarScreen extends StatefulWidget {
   /// Primeiro e último mês gregoriano alcançável na navegação
@@ -87,6 +89,11 @@ class CalendarScreen extends StatefulWidget {
   /// tela inicial. O padrão é Recife, como no resto do app.
   final double longitude;
 
+  /// Latitude e país do local: orientação da Lua (hemisfério) e
+  /// fuso horário das datas do catálogo.
+  final double latitude;
+  final String? countryCode;
+
   const CalendarScreen({
     super.key,
     required this.languageCode,
@@ -95,6 +102,8 @@ class CalendarScreen extends StatefulWidget {
     this.calendarType = calendarGregorian,
     this.initialMonth,
     this.longitude = defaultLongitude,
+    this.latitude = defaultLatitude,
+    this.countryCode,
   });
 
   @override
@@ -225,7 +234,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
   /// sem dia da semana — mesmo formato da lista "Datas das fases"
   /// da tela inicial.
   String _formatPhaseDate(DateTime utc) {
-    final local = utcToLocalWallClock(utc, widget.longitude);
+    final local = utcToLocalWallClock(utc, widget.longitude,
+        countryCode: widget.countryCode);
     if (widget.calendarType == calendarGregorian) {
       return DateFormat.MMMd(widget.languageCode).format(local);
     }
@@ -240,8 +250,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
   /// Urjoon), no mesmo formato da tela inicial: "9/10 de dez.",
   /// "27/28 Rajab 1448", cruzando mês ou ano quando preciso.
   String _formatPhaseDateRange(DateTime startUtc, DateTime endUtc) {
-    final start = utcToLocalWallClock(startUtc, widget.longitude);
-    final end = utcToLocalWallClock(endUtc, widget.longitude);
+    final start = utcToLocalWallClock(startUtc, widget.longitude,
+        countryCode: widget.countryCode);
+    final end = utcToLocalWallClock(endUtc, widget.longitude,
+        countryCode: widget.countryCode);
     if (widget.calendarType != calendarGregorian) {
       final monthKeys = widget.calendarType == calendarHijri
           ? hijriMonthKeys
@@ -272,23 +284,20 @@ class _CalendarScreenState extends State<CalendarScreen> {
   /// por fase — Lua da fase, nome traduzido e data no sistema
   /// escolhido — incluindo o Urjoon Al-Qadeem.
   Widget _phaseCatalog(BuildContext context, List<LunarEvent> events) {
-    final gold = Theme.of(context).colorScheme.secondary;
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       child: Card(
         key: const Key('calendarPhaseCatalog'),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                _t('monthMoonPhases'),
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(color: gold),
+                _t('phaseDates'),
+                style: theme.textTheme.titleMedium?.copyWith(fontSize: 18.36),
               ),
               const SizedBox(height: 8),
               for (var i = 0; i < events.length; i++) ...[
@@ -300,7 +309,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      MoonWidget(date: events[i].date, size: 40),
+                      MoonWidget(
+                          date: events[i].date,
+                          size: 36,
+                          latitude: widget.latitude,
+                          ring: true),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -332,7 +345,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 ? _formatPhaseDate(events[i].date)
                                 : _formatPhaseDateRange(
                                     events[i].date, events[i].endDate!),
-                            style: Theme.of(context).textTheme.bodyMedium,
+                            style: TextStyle(
+                              fontFamily: 'serif',
+                              fontSize: 15.3,
+                              color: theme.colorScheme.tertiary,
+                            ),
                             softWrap: false,
                             textAlign: TextAlign.right,
                           ),
@@ -514,81 +531,209 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   void _openDaySheet(DateTime day) {
     final sighting = _sightings[_dayKey(day)];
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final riseSet =
+        MoonCalculator.moonRiseSetUtc(day, widget.latitude, widget.longitude);
+    final timeFormat = DateFormat.Hm(widget.languageCode);
+    String fmt(DateTime? utc) => utc == null
+        ? '—'
+        : timeFormat.format(utcToLocalWallClock(utc, widget.longitude,
+            countryCode: widget.countryCode));
+    final phaseKey = moonPhaseNameKey(day.toUtc(),
+        longitude: widget.longitude, countryCode: widget.countryCode);
+    final phaseName = phaseKey == 'waxingCrescent'
+        ? _t('crescentPhase')
+        : phaseKey == 'newMoon'
+            ? _t('newMoonPhase')
+            : _t(phaseKey);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _formatDay(day),
-              style: Theme.of(context).textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            if (sighting?.photoPath != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.file(
-                  File(sighting!.photoPath!),
-                  height: 160,
-                  fit: BoxFit.cover,
+      isScrollControlled: true,
+      backgroundColor: scheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _formatDay(day),
+                          style: theme.textTheme.titleLarge
+                              ?.copyWith(fontSize: 20.4),
+                        ),
+                        Text(
+                          _t('sightingOptions'),
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: scheme.outline),
+                    ),
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      icon: Icon(Icons.close, size: 18, color: scheme.primary),
+                      tooltip: _t('close'),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Center(
+                child:
+                    MoonWidget(date: day, size: 118, latitude: widget.latitude),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                phaseName,
+                style: theme.textTheme.titleLarge?.copyWith(fontSize: 20.4),
+                textAlign: TextAlign.center,
+              ),
+              Text(
+                '${_t('illumination')} '
+                '${(moonIllumination(day.toUtc()) * 100).toStringAsFixed(0)}% · '
+                '${_t('moonrise')} ${fmt(riseSet.riseUtc)} · '
+                '${_t('moonset')} ${fmt(riseSet.setUtc)}',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                        side: BorderSide(
+                            color: sighting?.seen == true
+                                ? const Color(0xFF10B981)
+                                : scheme.outline),
+                        backgroundColor: sighting?.seen == true
+                            ? const Color(0xFF10B981).withOpacity(0.15)
+                            : null,
+                        foregroundColor: scheme.onSurface,
+                      ),
+                      icon: const Icon(Icons.visibility_outlined, size: 19),
+                      label: Text(_t('moonSighted')),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        _markDay(day, true);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                        side: BorderSide(
+                            color: sighting?.seen == false
+                                ? const Color(0xFFD4704F)
+                                : scheme.outline),
+                        backgroundColor: sighting?.seen == false
+                            ? const Color(0xFFB0492F).withOpacity(0.15)
+                            : null,
+                        foregroundColor: scheme.onSurface,
+                      ),
+                      icon: const Icon(Icons.visibility_off_outlined, size: 19),
+                      label: Text(_t('moonNotSighted')),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        _markDay(day, false);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              if (sighting != null) ...[
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: Text(_t('removeMark')),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    _removeMark(day);
+                  },
                 ),
+              ],
+              const SizedBox(height: 12),
+              if (sighting?.photoPath != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.file(
+                    File(sighting!.photoPath!),
+                    height: 256,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: scheme.primary,
+                        foregroundColor: scheme.onPrimary,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
+                      icon: const Icon(Icons.photo_camera_outlined, size: 19),
+                      label: Text(_t('takePhoto')),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        _pickPhoto(day, ImageSource.camera);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                        side: BorderSide(color: scheme.outline),
+                        foregroundColor: scheme.onSurface,
+                      ),
+                      icon: const Icon(Icons.photo_library_outlined, size: 19),
+                      label: Text(_t('fromGallery')),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        _pickPhoto(day, ImageSource.gallery);
+                      },
+                    ),
+                  ),
+                ],
               ),
-            const SizedBox(height: 8),
-            Text(
-              _t('sightingOptions'),
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            ListTile(
-              leading: const Icon(Icons.check_circle, color: Colors.green),
-              title: Text(_t('moonSighted')),
-              onTap: () {
-                Navigator.of(context).pop();
-                _markDay(day, true);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.cancel, color: Colors.red),
-              title: Text(_t('moonNotSighted')),
-              onTap: () {
-                Navigator.of(context).pop();
-                _markDay(day, false);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_camera),
-              title: Text(_t('takePhoto')),
-              onTap: () {
-                Navigator.of(context).pop();
-                _pickPhoto(day, ImageSource.camera);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: Text(_t('fromGallery')),
-              onTap: () {
-                Navigator.of(context).pop();
-                _pickPhoto(day, ImageSource.gallery);
-              },
-            ),
-            if (sighting != null)
-              ListTile(
-                leading: const Icon(Icons.delete),
-                title: Text(_t('removeMark')),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  _removeMark(day);
-                },
-              ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(_t('close')),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -606,8 +751,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final weekdayLabels = _weekdayLabels();
     // Fases do mês mostrado para o catálogo entre a grade e a
     // citação, no dia local do local de observação.
-    final phaseEvents =
-        lunarEventsInMonth(_shownMonth, longitude: widget.longitude);
+    final phaseEvents = lunarEventsInMonth(_shownMonth,
+        longitude: widget.longitude, countryCode: widget.countryCode);
 
     // Altura do conteúdo abaixo do cabeçalho, estimada a partir da
     // largura da tela (a altura das células da grade depende dela):
@@ -641,381 +786,474 @@ class _CalendarScreenState extends State<CalendarScreen> {
     }
 
     return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          // Espaço extra no fim (Allyson, 2026-12-11): o mês inteiro
-          // cabe na tela, então sem ele não haveria rolagem nenhuma e
-          // o cabeçalho nunca sumiria — foi o que o vídeo dele
-          // mostrou. O espaço garante rolagem suficiente para o
-          // cabeçalho (116 px) sumir por completo, em qualquer altura
-          // de tela; os 24 px a mais são folga para a estimativa.
-          final bottomSpace =
-              (constraints.maxHeight - contentBelowHeader(constraints.maxWidth))
-                      .clamp(0.0, double.infinity) +
-                  24;
-          return CustomScrollView(
-            slivers: [
-              SliverAppBar(
-                // Mesmo cabeçalho da tela inicial: caligrafia árabe
-                // "رؤية القمر" em dourado, centralizada no topo,
-                // sozinha, com 100 px de altura e AppBar de 116 px.
-                // Sem pinned e sem floating, ela rola junto com o
-                // conteúdo e some ao arrastar para baixo; só
-                // reaparece ao arrastar para cima e chegar ao topo.
-                toolbarHeight: 116,
-                centerTitle: true,
-                pinned: false,
-                floating: false,
-                snap: false,
-                title: Image.asset(
-                  'assets/images/calligraphy_header.png',
-                  key: const Key('calligraphyHeader'),
-                  height: 100,
-                  fit: BoxFit.contain,
-                  // Tint preta nos temas claros; null mantém o dourado.
-                  color: widget.calligraphyColor,
-                  colorBlendMode: BlendMode.srcIn,
-                  semanticLabel: 'رؤية القمر — Al-Qamar Sighting',
+      body: StarPatternBackground(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Espaço extra no fim (Allyson, 2026-12-11): o mês inteiro
+            // cabe na tela, então sem ele não haveria rolagem nenhuma e
+            // o cabeçalho nunca sumiria — foi o que o vídeo dele
+            // mostrou. O espaço garante rolagem suficiente para o
+            // cabeçalho (116 px) sumir por completo, em qualquer altura
+            // de tela; os 24 px a mais são folga para a estimativa.
+            final bottomSpace = (constraints.maxHeight -
+                        contentBelowHeader(constraints.maxWidth))
+                    .clamp(0.0, double.infinity) +
+                24;
+            return CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  // Mesmo cabeçalho da tela inicial: caligrafia árabe
+                  // "رؤية القمر" em dourado, centralizada no topo,
+                  // sozinha, com 100 px de altura e AppBar de 116 px.
+                  // Sem pinned e sem floating, ela rola junto com o
+                  // conteúdo e some ao arrastar para baixo; só
+                  // reaparece ao arrastar para cima e chegar ao topo.
+                  toolbarHeight: 116,
+                  centerTitle: true,
+                  pinned: false,
+                  floating: false,
+                  snap: false,
+                  title: Image.asset(
+                    'assets/images/calligraphy_header.png',
+                    key: const Key('calligraphyHeader'),
+                    height: 100,
+                    fit: BoxFit.contain,
+                    // Tint preta nos temas claros; null mantém o dourado.
+                    color: widget.calligraphyColor,
+                    colorBlendMode: BlendMode.srcIn,
+                    semanticLabel: 'رؤية القمر — Al-Qamar Sighting',
+                  ),
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(1),
+                    child: Divider(
+                        height: 1,
+                        color: Theme.of(context).colorScheme.outline),
+                  ),
                 ),
-              ),
-              SliverToBoxAdapter(
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          // Toque muda de mês; segurar pula 10 anos.
-                          GestureDetector(
-                            onLongPress:
-                                _canGoBack ? () => _jumpYears(-10) : null,
-                            child: IconButton(
-                              icon: const Icon(Icons.chevron_left),
-                              color: gold,
-                              onPressed: _canGoBack ? _previousMonth : null,
-                            ),
-                          ),
-                          // O rótulo do mês pode ser longo no Hijrah e
-                          // no Persa ("Jumada al-Akhirah 1447 – Rajab
-                          // 1448"): ele ocupa o espaço entre as setas
-                          // e quebra em até 2 linhas, em vez de
-                          // estourar a linha.
-                          Expanded(
-                            // Tocar na data (título do mês) mostra a
-                            // seção do ano; tocar de novo esconde
-                            // (Allyson, 2026-12-11).
-                            child: GestureDetector(
-                              key: const Key('calendarMonthTitle'),
-                              behavior: HitTestBehavior.opaque,
-                              onTap: _toggleYearSection,
-                              child: Text(
-                                monthLabel,
-                                style: Theme.of(context).textTheme.titleMedium,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                              ),
-                            ),
-                          ),
-                          GestureDetector(
-                            onLongPress:
-                                _canGoForward ? () => _jumpYears(10) : null,
-                            child: IconButton(
-                              icon: const Icon(Icons.chevron_right),
-                              color: gold,
-                              onPressed: _canGoForward ? _nextMonth : null,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Seção do ano (Allyson, 2026-12-11): escondida
-                    // por padrão; só aparece ao tocar no título do
-                    // mês. Setas mudam de ano, o campo aceita o ano
-                    // escrito no sistema escolhido e "Hoje" volta
-                    // ao mês atual. Sem texto de intervalo.
-                    if (_yearSectionVisible)
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
                       Padding(
-                        key: const Key('calendarYearSection'),
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 4),
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            IconButton(
-                              key: const Key('calendarYearBack'),
-                              icon:
-                                  const Icon(Icons.keyboard_double_arrow_left),
-                              color: gold,
-                              visualDensity: VisualDensity.compact,
-                              onPressed: _canGoBack
-                                  ? () => _goToYear(_displayYear - 1)
-                                  : null,
-                            ),
-                            Flexible(
-                              child: Text(
-                                _t('year'),
-                                style: Theme.of(context).textTheme.bodyMedium,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              width: 76,
-                              child: TextField(
-                                key: const Key('calendarYearField'),
-                                controller: _yearController,
-                                keyboardType: TextInputType.number,
-                                textAlign: TextAlign.center,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                  LengthLimitingTextInputFormatter(4),
-                                ],
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 8),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
+                            // Toque muda de mês; segurar pula 10 anos.
+                            GestureDetector(
+                              onLongPress:
+                                  _canGoBack ? () => _jumpYears(-10) : null,
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .outline),
                                 ),
-                                onChanged: _onYearChanged,
-                                onSubmitted: _onYearSubmitted,
+                                child: IconButton(
+                                  padding: EdgeInsets.zero,
+                                  icon:
+                                      const Icon(Icons.chevron_left, size: 20),
+                                  color: Theme.of(context).colorScheme.primary,
+                                  onPressed: _canGoBack ? _previousMonth : null,
+                                ),
                               ),
                             ),
-                            IconButton(
-                              key: const Key('calendarYearForward'),
-                              icon:
-                                  const Icon(Icons.keyboard_double_arrow_right),
-                              color: gold,
-                              visualDensity: VisualDensity.compact,
-                              onPressed: _canGoForward
-                                  ? () => _goToYear(_displayYear + 1)
-                                  : null,
-                            ),
-                            Flexible(
-                              child: TextButton(
-                                key: const Key('calendarTodayButton'),
-                                onPressed: _goToToday,
+                            // O rótulo do mês pode ser longo no Hijrah e
+                            // no Persa ("Jumada al-Akhirah 1447 – Rajab
+                            // 1448"): ele ocupa o espaço entre as setas
+                            // e quebra em até 2 linhas, em vez de
+                            // estourar a linha.
+                            Expanded(
+                              // Tocar na data (título do mês) mostra a
+                              // seção do ano; tocar de novo esconde
+                              // (Allyson, 2026-12-11).
+                              child: GestureDetector(
+                                key: const Key('calendarMonthTitle'),
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _toggleYearSection,
                                 child: Text(
-                                  _t('today'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  monthLabel,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleLarge
+                                      ?.copyWith(fontSize: 20.4),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                ),
+                              ),
+                            ),
+                            GestureDetector(
+                              onLongPress:
+                                  _canGoForward ? () => _jumpYears(10) : null,
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .outline),
+                                ),
+                                child: IconButton(
+                                  padding: EdgeInsets.zero,
+                                  icon:
+                                      const Icon(Icons.chevron_right, size: 20),
+                                  color: Theme.of(context).colorScheme.primary,
+                                  onPressed: _canGoForward ? _nextMonth : null,
                                 ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    Row(
-                      children: weekdayLabels
-                          .map(
-                            (label) => Expanded(
-                              child: Center(
-                                child: Text(
-                                  label,
-                                  style: Theme.of(context).textTheme.bodySmall,
+                      // Seção do ano (Allyson, 2026-12-11): escondida
+                      // por padrão; só aparece ao tocar no título do
+                      // mês. Setas mudam de ano, o campo aceita o ano
+                      // escrito no sistema escolhido e "Hoje" volta
+                      // ao mês atual. Sem texto de intervalo.
+                      if (_yearSectionVisible)
+                        Padding(
+                          key: const Key('calendarYearSection'),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                IconButton(
+                                  key: const Key('calendarYearBack'),
+                                  icon: const Icon(
+                                      Icons.keyboard_double_arrow_left),
+                                  color: gold,
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: _canGoBack
+                                      ? () => _goToYear(_displayYear - 1)
+                                      : null,
+                                ),
+                                Flexible(
+                                  child: Text(
+                                    _t('year'),
+                                    style:
+                                        Theme.of(context).textTheme.bodyMedium,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: 76,
+                                  child: TextField(
+                                    key: const Key('calendarYearField'),
+                                    controller: _yearController,
+                                    keyboardType: TextInputType.number,
+                                    textAlign: TextAlign.center,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                      LengthLimitingTextInputFormatter(4),
+                                    ],
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 8),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                    onChanged: _onYearChanged,
+                                    onSubmitted: _onYearSubmitted,
+                                  ),
+                                ),
+                                IconButton(
+                                  key: const Key('calendarYearForward'),
+                                  icon: const Icon(
+                                      Icons.keyboard_double_arrow_right),
+                                  color: gold,
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: _canGoForward
+                                      ? () => _goToYear(_displayYear + 1)
+                                      : null,
+                                ),
+                                Flexible(
+                                  child: TextButton(
+                                    key: const Key('calendarTodayButton'),
+                                    onPressed: _goToToday,
+                                    child: Text(
+                                      _t('today'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      Row(
+                        children: weekdayLabels
+                            .map(
+                              (label) => Expanded(
+                                child: Center(
+                                  child: Text(
+                                    label,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          fontSize: 13.26,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                      const SizedBox(height: 4),
+                    ],
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 7,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      // Blocos de tamanho médio: mais altos que largos, para a
+                      // Lua caber maior com o número abaixo e o mês inteiro
+                      // (6 fileiras) continuar cabendo na tela.
+                      childAspectRatio: 0.68,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        if (index < leadingBlanks) {
+                          return const SizedBox.shrink();
+                        }
+                        final dayNumber = index - leadingBlanks + 1;
+                        final day = DateTime(
+                          _shownMonth.year,
+                          _shownMonth.month,
+                          dayNumber,
+                        );
+                        final sighting = _sightings[_dayKey(day)];
+                        final isToday = _dayKey(day) == _dayKey(DateTime.now());
+                        return GestureDetector(
+                          onTap: () => _openDaySheet(day),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              // Lua do tamanho do bloco: cresce em telas largas
+                              // e encolhe nas estreitas, sem estourar o bloco.
+                              final moonSize =
+                                  (constraints.maxWidth - 8).clamp(28.0, 40.0);
+                              final scheme = Theme.of(context).colorScheme;
+                              return Container(
+                                decoration: BoxDecoration(
+                                  color: isToday
+                                      ? scheme.primary.withOpacity(0.15)
+                                      : scheme.surface,
+                                  border: Border.all(
+                                    color: isToday
+                                        ? scheme.tertiary
+                                        : scheme.primary.withOpacity(0.55),
+                                    width: isToday ? 2 : 1,
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.18),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                    if (isToday)
+                                      BoxShadow(
+                                        color: scheme.primary.withOpacity(0.35),
+                                        blurRadius: 8,
+                                      ),
+                                  ],
+                                ),
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        // Bloco dourado em volta da Lua do dia.
+                                        MoonWidget(
+                                          date: day,
+                                          size: moonSize,
+                                          latitude: widget.latitude,
+                                          ring: true,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${_displayDayNumber(day)}',
+                                          // Altura de linha 1.0: o número do dia
+                                          // é uma só linha e a altura de linha
+                                          // padrão (~20 px na fonte de teste)
+                                          // fazia a coluna do bloco estourar
+                                          // 1,4 px para fora da célula.
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                height: 1.0,
+                                                fontSize: 13.26,
+                                                fontWeight: isToday
+                                                    ? FontWeight.bold
+                                                    : FontWeight.normal,
+                                                color: isToday
+                                                    ? scheme.tertiary
+                                                    : scheme.onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                    // Miniatura da foto, se houver, sem cobrir a Lua.
+                                    if (sighting?.photoPath != null)
+                                      Positioned(
+                                        left: 6,
+                                        bottom: 6,
+                                        child: Container(
+                                          width: 6,
+                                          height: 6,
+                                          decoration: BoxDecoration(
+                                            color: scheme.primary,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                      ),
+                                    // Sinal pequeno no canto, sem atrapalhar a Lua.
+                                    if (sighting != null)
+                                      Positioned(
+                                        right: 2,
+                                        top: 2,
+                                        child: Container(
+                                          width: 16,
+                                          height: 16,
+                                          decoration: BoxDecoration(
+                                            color: sighting.seen
+                                                ? const Color(0xFF10B981)
+                                                : const Color(0xFFB0492F),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            sighting.seen
+                                                ? Icons.add
+                                                : Icons.remove,
+                                            size: 12,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      },
+                      childCount: leadingBlanks + daysInMonth,
+                    ),
+                  ),
+                ),
+                // Catálogo das principais fases da Lua do mês
+                // mostrado (Allyson, 2026-12-11), no espaço entre a
+                // grade do calendário e a citação do Alcorão,
+                // incluindo o Urjoon Al-Qadeem.
+                SliverToBoxAdapter(
+                  child: _phaseCatalog(context, phaseEvents),
+                ),
+                SliverToBoxAdapter(
+                  // Citação do Alcorão no fim do calendário (Allyson,
+                  // 2026-12-11): abaixo do catálogo de fases, no
+                  // mesmo estilo dos outros blocos
+                  // do app — o Card do tema, como as linhas de "Datas
+                  // das fases" da tela inicial e as opções de
+                  // Configurações: mesma cor de superfície, mesmo raio
+                  // de canto e margem do CardTheme, mesmo padding
+                  // (16 na horizontal) e mesmas fontes do tema
+                  // (bodyMedium para a citação, bodySmall em dourado
+                  // para a referência). A altura mínima de 160 px
+                  // garante que a citação caiba e que a rolagem
+                  // continue suficiente para o cabeçalho sumir.
+                  child: Container(
+                    // Altura mínima, não fixa: com o catálogo acima, o
+                    // espaço calculado pode cair no mínimo de 160 px e
+                    // a citação precisa poder crescer em vez de
+                    // estourar o bloco.
+                    constraints: BoxConstraints(
+                      minHeight: bottomSpace.clamp(160.0, double.infinity),
+                    ),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Card(
+                      key: const Key('calendarQuote'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Transform.rotate(
+                              angle: 0.7853981633974483,
+                              child: Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary),
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .primary
+                                      .withOpacity(0.25),
                                 ),
                               ),
                             ),
-                          )
-                          .toList(),
-                    ),
-                    const SizedBox(height: 4),
-                  ],
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.all(12),
-                sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 7,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    // Blocos de tamanho médio: mais altos que largos, para a
-                    // Lua caber maior com o número abaixo e o mês inteiro
-                    // (6 fileiras) continuar cabendo na tela.
-                    childAspectRatio: 0.68,
-                  ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      if (index < leadingBlanks) {
-                        return const SizedBox.shrink();
-                      }
-                      final dayNumber = index - leadingBlanks + 1;
-                      final day = DateTime(
-                        _shownMonth.year,
-                        _shownMonth.month,
-                        dayNumber,
-                      );
-                      final sighting = _sightings[_dayKey(day)];
-                      final isToday = _dayKey(day) == _dayKey(DateTime.now());
-                      return GestureDetector(
-                        onTap: () => _openDaySheet(day),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            // Lua do tamanho do bloco: cresce em telas largas
-                            // e encolhe nas estreitas, sem estourar o bloco.
-                            final moonSize =
-                                (constraints.maxWidth - 10).clamp(28.0, 40.0);
-                            return Container(
-                              decoration: BoxDecoration(
-                                border: Border.all(
-                                  color: isToday
-                                      ? gold
-                                      : Theme.of(context).colorScheme.outline,
-                                  width: isToday ? 2 : 1,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
+                            const SizedBox(height: 10),
+                            Text(
+                              _t('calendarQuote'),
+                              style: const TextStyle(
+                                fontFamily: 'serif',
+                                fontSize: 18.36,
+                                height: 1.4,
                               ),
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      // Bloco dourado em volta da Lua do dia.
-                                      Container(
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF0A1F44),
-                                          border:
-                                              Border.all(color: gold, width: 2),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        padding: const EdgeInsets.all(3),
-                                        child: MoonWidget(
-                                            date: day, size: moonSize),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${_displayDayNumber(day)}',
-                                        // Altura de linha 1.0: o número do dia
-                                        // é uma só linha e a altura de linha
-                                        // padrão (~20 px na fonte de teste)
-                                        // fazia a coluna do bloco estourar
-                                        // 1,4 px para fora da célula.
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(height: 1.0),
-                                      ),
-                                    ],
-                                  ),
-                                  // Miniatura da foto, se houver, sem cobrir a Lua.
-                                  if (sighting?.photoPath != null)
-                                    Positioned(
-                                      left: 2,
-                                      bottom: 2,
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(4),
-                                        child: Image.file(
-                                          File(sighting!.photoPath!),
-                                          width: 18,
-                                          height: 18,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                    ),
-                                  // Sinal pequeno no canto, sem atrapalhar a Lua.
-                                  if (sighting != null)
-                                    Positioned(
-                                      right: 2,
-                                      top: 2,
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: sighting.seen
-                                              ? Colors.green
-                                              : Colors.red,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        padding: const EdgeInsets.all(2),
-                                        child: Icon(
-                                          sighting.seen
-                                              ? Icons.check
-                                              : Icons.close,
-                                          size: 12,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                ],
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '— ${_t('calendarQuoteRef')}',
+                              style: TextStyle(
+                                fontSize: 12.24,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.6,
+                                color: Theme.of(context).colorScheme.tertiary,
                               ),
-                            );
-                          },
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ),
-                      );
-                    },
-                    childCount: leadingBlanks + daysInMonth,
-                  ),
-                ),
-              ),
-              // Catálogo das principais fases da Lua do mês
-              // mostrado (Allyson, 2026-12-11), no espaço entre a
-              // grade do calendário e a citação do Alcorão,
-              // incluindo o Urjoon Al-Qadeem.
-              SliverToBoxAdapter(
-                child: _phaseCatalog(context, phaseEvents),
-              ),
-              SliverToBoxAdapter(
-                // Citação do Alcorão no fim do calendário (Allyson,
-                // 2026-12-11): abaixo do catálogo de fases, no
-                // mesmo estilo dos outros blocos
-                // do app — o Card do tema, como as linhas de "Datas
-                // das fases" da tela inicial e as opções de
-                // Configurações: mesma cor de superfície, mesmo raio
-                // de canto e margem do CardTheme, mesmo padding
-                // (16 na horizontal) e mesmas fontes do tema
-                // (bodyMedium para a citação, bodySmall em dourado
-                // para a referência). A altura mínima de 160 px
-                // garante que a citação caiba e que a rolagem
-                // continue suficiente para o cabeçalho sumir.
-                child: Container(
-                  // Altura mínima, não fixa: com o catálogo acima, o
-                  // espaço calculado pode cair no mínimo de 160 px e
-                  // a citação precisa poder crescer em vez de
-                  // estourar o bloco.
-                  constraints: BoxConstraints(
-                    minHeight: bottomSpace.clamp(160.0, double.infinity),
-                  ),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Card(
-                    key: const Key('calendarQuote'),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _t('calendarQuote'),
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(fontStyle: FontStyle.italic),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            '— ${_t('calendarQuoteRef')}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(color: gold),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

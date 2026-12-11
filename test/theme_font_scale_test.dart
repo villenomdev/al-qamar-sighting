@@ -29,7 +29,7 @@ void main() {
 
   test('text theme keeps the navy/gold colours and title weights', () {
     final theme = buildAppTextTheme();
-    expect(theme.titleLarge!.color, const Color(0xFFD4AF37));
+    expect(theme.titleLarge!.color, const Color(0xFFECD27C));
     expect(theme.titleLarge!.fontWeight, FontWeight.bold);
     expect(theme.titleMedium!.fontWeight, FontWeight.bold);
     expect(theme.bodyMedium!.color, const Color(0xFFF5E9C8));

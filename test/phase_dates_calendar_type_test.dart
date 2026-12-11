@@ -2,13 +2,13 @@
 // the calendar type chosen in Settings > Interface > Calendário
 // (Allyson, 2026-12-11):
 //  - in Hijrah, every row date is the tabular Hijri date
-//    ("7 Rajab 1448", "29 Jumada al-Akhirah 1448 / 1 Rajab
+//    ("8 Rajab 1448", "29 Jumada al-Akhirah 1448 / 1 Rajab
 //    1448"), date only, without the time or weekday
 //    (Allyson, 2026-12-11);
 //  - in Persa, every row date is the Jalali date
-//    ("25 Azar 1405", "18/19 Azar 1405");
+//    ("26 Azar 1405", "18/19 Azar 1405");
 //  - in Gregoriano (explicit or default), the rows keep the
-//    Gregorian dates ("9/10 de dez.", "16 de dez.");
+//    Gregorian dates ("9/10 de dez.", "17 de dez.");
 //  - Urjoon al-qadeem always shows the two days before the
 //    conjunction, as a range like the crescent and month-start
 //    rows (conjunction 7 Jan -> "5/6 de jan.");
@@ -19,7 +19,7 @@
 // (lib/services/hijri_calendar.dart and persian_calendar.dart)
 // applied to the events shown in December 2026 in Recife, and were
 // checked against the Gregorian rows rendered by the app itself
-// ("16 de dez.", "24 de dez.", "31 de dez.", "5/6 de jan.",
+// ("17 de dez.", "23 de dez.", "30 de dez.", "5/6 de jan.",
 // "7 de jan."). Like the other
 // phase-date tests, these run against the current month, so they
 // are written for December 2026.
@@ -89,11 +89,11 @@ void main() {
         reason: 'the converted month start date must not wrap');
 
     // Single-date rows: converted date only, without the time.
-    expect(find.text('7 Rajab 1448'), findsOneWidget,
+    expect(find.text('8 Rajab 1448'), findsOneWidget,
         reason: 'first quarter must be the Hijri date, without the time');
-    expect(find.text('15 Rajab 1448'), findsOneWidget,
+    expect(find.text('14 Rajab 1448'), findsOneWidget,
         reason: 'full moon must be the Hijri date, without the time');
-    expect(find.text('22 Rajab 1448'), findsOneWidget,
+    expect(find.text('21 Rajab 1448'), findsOneWidget,
         reason: 'last quarter must be the Hijri date, without the time');
     expect(find.text('27/28 Rajab 1448'), findsOneWidget,
         reason: 'urjoon must be the two Hijri days before the '
@@ -107,7 +107,7 @@ void main() {
     // No Gregorian dates left in the phase-dates list.
     expect(find.text('9/10 de dez.'), findsNothing);
     expect(find.text('8/9 de jan.'), findsNothing);
-    expect(find.textContaining('16 de dez.'), findsNothing);
+    expect(find.textContaining('17 de dez.'), findsNothing);
     expect(find.textContaining('qui.'), findsNothing);
     expect(find.textContaining('qua.'), findsNothing);
     expect(find.textContaining('ter.'), findsNothing);
@@ -130,11 +130,11 @@ void main() {
         reason: 'the converted month start date must not wrap');
 
     // Single-date rows: converted date only, without the time.
-    expect(find.text('25 Azar 1405'), findsOneWidget,
+    expect(find.text('26 Azar 1405'), findsOneWidget,
         reason: 'first quarter must be the Jalali date, without the time');
-    expect(find.text('3 Dey 1405'), findsOneWidget,
+    expect(find.text('2 Dey 1405'), findsOneWidget,
         reason: 'full moon must be the Jalali date, without the time');
-    expect(find.text('10 Dey 1405'), findsOneWidget,
+    expect(find.text('9 Dey 1405'), findsOneWidget,
         reason: 'last quarter must be the Jalali date, without the time');
     expect(find.text('15/16 Dey 1405'), findsOneWidget,
         reason: 'urjoon must be the two Jalali days before the '
@@ -147,7 +147,7 @@ void main() {
     // No Gregorian dates left in the phase-dates list.
     expect(find.text('9/10 de dez.'), findsNothing);
     expect(find.text('8/9 de jan.'), findsNothing);
-    expect(find.textContaining('16 de dez.'), findsNothing);
+    expect(find.textContaining('17 de dez.'), findsNothing);
     expect(find.textContaining('qui.'), findsNothing);
     expect(find.textContaining('qua.'), findsNothing);
     expect(find.textContaining('ter.'), findsNothing);
@@ -164,9 +164,9 @@ void main() {
 
     expect(find.text('9/10 de dez.'), findsOneWidget);
     expect(find.text('8/9 de jan.'), findsOneWidget);
-    expect(find.text('16 de dez.'), findsOneWidget);
-    expect(find.text('24 de dez.'), findsOneWidget);
-    expect(find.text('31 de dez.'), findsOneWidget);
+    expect(find.text('17 de dez.'), findsOneWidget);
+    expect(find.text('23 de dez.'), findsOneWidget);
+    expect(find.text('30 de dez.'), findsOneWidget);
     // Urjoon: the two days before the 7 Jan conjunction.
     expect(find.text('5/6 de jan.'), findsOneWidget);
     expect(find.text('7 de jan.'), findsOneWidget);
@@ -176,14 +176,14 @@ void main() {
     expect(find.textContaining('ter.'), findsNothing);
     // The header still shows the Hijri date of today ("2 Rajab
     // 1448 AH"), but no converted event date may appear.
-    expect(find.text('7 Rajab 1448'), findsNothing);
+    expect(find.text('8 Rajab 1448'), findsNothing);
     expect(find.textContaining('Jumada al-Akhirah 1448 /'), findsNothing);
 
     // Without the parameter, HomeScreen defaults to Gregorian too.
     await tester.pumpWidget(_testApp(passCalendarType: false));
     await tester.pump();
     expect(find.text('9/10 de dez.'), findsOneWidget);
-    expect(find.text('16 de dez.'), findsOneWidget);
+    expect(find.text('17 de dez.'), findsOneWidget);
     expect(find.text('5/6 de jan.'), findsOneWidget);
 
     expect(tester.takeException(), isNull);
@@ -196,7 +196,7 @@ void main() {
         .pumpWidget(_testApp(calendarType: calendarHijri, languageCode: 'en'));
     await tester.pump();
 
-    expect(find.text('7 Rajab 1448'), findsOneWidget,
+    expect(find.text('8 Rajab 1448'), findsOneWidget,
         reason: 'the converted date must use the translated month name');
     expect(
         find.text('29 Jumada al-Akhirah 1448 / 1 Rajab 1448'), findsOneWidget);

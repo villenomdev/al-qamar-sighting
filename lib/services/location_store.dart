@@ -11,6 +11,7 @@ class LocationStore {
   static const String _customKey = 'location_custom';
   static const String _latKey = 'location_latitude';
   static const String _lonKey = 'location_longitude';
+  static const String _utcOffsetKey = 'location_utc_offset';
 
   /// Loads the saved location, or the default (Recife, Brazil).
   Future<AppLocation> load() async {
@@ -31,6 +32,7 @@ class LocationStore {
           name: name,
           latitude: lat,
           longitude: lon,
+          utcOffsetHours: prefs.getDouble(_utcOffsetKey),
         );
       }
       return AppLocation.defaultLocation;
@@ -53,6 +55,11 @@ class LocationStore {
       await prefs.setString(_cityKey, location.cityName);
       await prefs.setDouble(_latKey, location.latitude);
       await prefs.setDouble(_lonKey, location.longitude);
+      if (location.utcOffsetHours != null) {
+        await prefs.setDouble(_utcOffsetKey, location.utcOffsetHours!);
+      } else {
+        await prefs.remove(_utcOffsetKey);
+      }
       await prefs.remove(_countryKey);
     } else {
       await prefs.setBool(_customKey, false);
@@ -60,6 +67,7 @@ class LocationStore {
       await prefs.setString(_cityKey, location.cityName);
       await prefs.remove(_latKey);
       await prefs.remove(_lonKey);
+      await prefs.remove(_utcOffsetKey);
     }
   }
 

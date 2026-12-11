@@ -35,7 +35,6 @@
 // verticalmente para caber num quadro mais baixo.
 
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -48,15 +47,18 @@ import '../l10n/strings.dart';
 import '../models/location.dart';
 import '../services/hijri_calendar.dart';
 import '../services/odeh_visibility.dart';
+import '../widgets/star_pattern_background.dart';
 
 class MapScreen extends StatefulWidget {
   final String languageCode;
   final AppLocation location;
+  final Color? calligraphyColor;
 
   const MapScreen({
     super.key,
     required this.languageCode,
     required this.location,
+    this.calligraphyColor,
   });
 
   @override
@@ -167,7 +169,6 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final gold = Theme.of(context).colorScheme.secondary;
     final title = _t('visibilityMapTitle')
         .replaceAll('{month}', _t(hijriMonthKeys[_month - 1]))
         .replaceAll('{year}', '$_year');
@@ -175,291 +176,380 @@ class _MapScreenState extends State<MapScreen> {
     final conjunctionFormat =
         DateFormat('EEEE, dd-MM-yyyy HH:mm', widget.languageCode);
 
+    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(_t('sightingMap'))),
-      body: SingleChildScrollView(
-        // Sem padding horizontal aqui: o mapa-múndi usa a largura
-        // inteira da tela (sem as margens de 16 px), e cada outro
-        // bloco traz o seu próprio padding horizontal de 16 px.
-        // (Antes o mapa usava margin horizontal de -16 px no
-        // Container, o que estoura a asserção de margem do Flutter
-        // em modo debug e impedia a seção do mapa de aparecer.)
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ---- Controles (como no print do HilalMap) ----
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _t('islamicMonth'),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      // Mês e ano em duas linhas: numa tela de celular
-                      // (390 px) os dois não cabem lado a lado com o
-                      // campo do ano e o "Hijri." sem cortar nada.
-                      DropdownButton<int>(
-                        value: _month,
-                        isExpanded: true,
-                        items: List.generate(
-                          12,
-                          (i) => DropdownMenuItem(
-                            value: i + 1,
-                            child: Text(_t(hijriMonthKeys[i])),
-                          ),
-                        ),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() => _month = value);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      // Linha do ano com Wrap: o rótulo "Year (Hijri)"
-                      // é largo em alguns idiomas e com fonte grande;
-                      // o "Hijri." desce para a segunda linha em vez
-                      // de estourar para fora do cartão.
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(_t('hijriYear')),
-                          SizedBox(
-                            width: 64,
-                            child: TextField(
-                              controller: _yearController,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 8,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const Text('Hijri.'),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        _t('moonSightingOn'),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      DropdownButton<int>(
-                        value: _sightingDay,
-                        isExpanded: true,
-                        items: [
-                          DropdownMenuItem(
-                            value: 0,
-                            child: Text(_t('dayOfConjunction')),
-                          ),
-                          DropdownMenuItem(
-                            value: 1,
-                            child: Text(_t('dayAfterConjunction')),
-                          ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() => _sightingDay = value);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Text(
-                            '${_t('criterion')}: ',
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          // Só informativo: não há outro critério
-                          // para escolher, então é texto fixo, sem
-                          // seta de dropdown. A altura de 48 px é a
-                          // mesma do antigo DropdownButton, para a
-                          // linha não encolher.
-                          Flexible(
-                            child: SizedBox(
-                              height: 48,
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: Text(
-                                  'Odeh, 2006',
-                                  style:
-                                      Theme.of(context).textTheme.titleMedium,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      // Os botões quebram para a segunda linha numa
-                      // tela estreita (ou com fonte grande), em vez
-                      // de estourar para fora do cartão.
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        children: [
-                          ElevatedButton(
-                            onPressed: _generating ? null : _createMap,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: gold,
-                              foregroundColor:
-                                  Theme.of(context).colorScheme.onSecondary,
-                            ),
-                            child: Text(_t('createMap')),
-                          ),
-                          OutlinedButton(
-                            onPressed: _generating ? null : _currentMonth,
-                            child: Text(_t('currentMonth')),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+      body: StarPatternBackground(
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              toolbarHeight: 116,
+              centerTitle: true,
+              pinned: false,
+              floating: false,
+              snap: false,
+              title: Image.asset(
+                'assets/images/calligraphy_header.png',
+                key: const Key('calligraphyHeader'),
+                height: 100,
+                fit: BoxFit.contain,
+                color: widget.calligraphyColor,
+                colorBlendMode: BlendMode.srcIn,
+                semanticLabel: 'رؤية القمر — Al-Qamar Sighting',
+              ),
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Divider(height: 1, color: theme.colorScheme.outline),
               ),
             ),
-            const SizedBox(height: 16),
-            if (_generating)
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
                 child: Column(
-                  children: [
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: 12),
-                    Text(_t('generatingMap')),
-                  ],
-                ),
-              )
-            else if (_zones != null &&
-                _conjunctionUtc != null &&
-                _eveningDate != null) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium,
-                      textAlign: TextAlign.center,
+                      _t('sightingMap'),
+                      style: theme.textTheme.headlineSmall
+                          ?.copyWith(fontSize: 24.48),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${_t('inTheEvening')}: '
-                      '${lowercaseDeInMonthYear(eveningFormat.format(_eveningDate!), widget.languageCode)}',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: const Color(0xFFFF8A80)),
-                      textAlign: TextAlign.center,
-                    ),
-                    Text(
-                      '${_t('conjunctionLabel')}: '
-                      '${conjunctionFormat.format(_conjunctionUtc!)} UTC',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      textAlign: TextAlign.center,
+                      _t('odehNote'),
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              // ---- O mapa (grade de visibilidade) ----
-              // Um único mapa-múndi, inteiro na tela e sem repetição
-              // horizontal: é um desenho equiretangular (não há cópias
-              // do mundo, como no flutter_map). O InteractiveViewer
-              // permite zoom e arrastar, mas com boundaryMargin zero
-              // e zoom mínimo 1: o mapa nunca sai do enquadramento
-              // nem dá a volta para o outro lado.
-              // Altura ajustada a pedido de Allyson em 2026-12-10:
-              // depois de reduzir até a linha vermelha do print
-              // (proporção 2.25, ~173 px de altura numa tela de
-              // 390 px), ele pediu +20% de altura (proporção
-              // 1.875, ~208 px), depois mais +30% (proporção
-              // 1.44, ~271 px), depois mais +60% (proporção
-              // 0.9, ~434 px) e depois mais +60% de novo
-              // (proporção 0.56, ~694 px). Em seguida pediu
-              // -60% de altura: o quadro passou a usar proporção
-              // 1.4, com ~278 px de altura na mesma tela. Depois
-              // pediu +40%: o quadro usou proporção 1.0, com
-              // ~390 px de altura na mesma tela. Mas proporção
-              // diferente de 2:1 ESTICA o mapa na vertical (1.0
-              // estica 2×) e distorce continentes e zonas. Por
-              // isso o quadro voltou à proporção natural do
-              // mapa-múndi equiretangular, 2:1 (~195 px de altura
-              // numa tela de 390 px): o mundo todo continua
-              // visível, sem distorção; quem quiser ver maior
-              // usa o zoom dos botões.
-              _WorldMapView(
-                zones: _zones!,
-                location: widget.location,
-                aspectRatio: 2.0,
-                repaintBoundaryKey: _mapKey,
-                restoreTooltip: _t('restoreFraming'),
-                zoomInTooltip: _t('zoomIn'),
-                zoomOutTooltip: _t('zoomOut'),
-              ),
-              const SizedBox(height: 12),
-              // ---- Legenda ----
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      _t('legend'),
-                      style: Theme.of(context).textTheme.titleSmall,
+                    // ---- Controles (como no print do HilalMap) ----
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _t('islamicMonth'),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant),
+                              ),
+                              // Mês e ano em duas linhas: numa tela de celular
+                              // (390 px) os dois não cabem lado a lado com o
+                              // campo do ano e o "Hijri." sem cortar nada.
+                              DropdownButton<int>(
+                                value: _month,
+                                isExpanded: true,
+                                items: List.generate(
+                                  12,
+                                  (i) => DropdownMenuItem(
+                                    value: i + 1,
+                                    child: Text(_t(hijriMonthKeys[i])),
+                                  ),
+                                ),
+                                onChanged: (value) {
+                                  if (value != null) {
+                                    setState(() => _month = value);
+                                  }
+                                },
+                              ),
+                              const SizedBox(height: 8),
+                              // Linha do ano com Wrap: o rótulo "Year (Hijri)"
+                              // é largo em alguns idiomas e com fonte grande;
+                              // o "Hijri." desce para a segunda linha em vez
+                              // de estourar para fora do cartão.
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(_t('hijriYear')),
+                                  SizedBox(
+                                    width: 64,
+                                    child: TextField(
+                                      controller: _yearController,
+                                      keyboardType: TextInputType.number,
+                                      decoration: const InputDecoration(
+                                        border: OutlineInputBorder(),
+                                        contentPadding: EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 8,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const Text('Hijri.'),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                _t('moonSightingOn'),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant),
+                              ),
+                              DropdownButton<int>(
+                                value: _sightingDay,
+                                isExpanded: true,
+                                items: [
+                                  DropdownMenuItem(
+                                    value: 0,
+                                    child: Text(_t('dayOfConjunction')),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 1,
+                                    child: Text(_t('dayAfterConjunction')),
+                                  ),
+                                ],
+                                onChanged: (value) {
+                                  if (value != null) {
+                                    setState(() => _sightingDay = value);
+                                  }
+                                },
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Text(
+                                    '${_t('criterion')}: ',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant),
+                                  ),
+                                  // Só informativo: não há outro critério
+                                  // para escolher, então é texto fixo, sem
+                                  // seta de dropdown. A altura de 48 px é a
+                                  // mesma do antigo DropdownButton, para a
+                                  // linha não encolher.
+                                  Flexible(
+                                    child: SizedBox(
+                                      height: 48,
+                                      child: Align(
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        child: Text(
+                                          'Odeh, 2006',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              // Os botões quebram para a segunda linha numa
+                              // tela estreita (ou com fonte grande), em vez
+                              // de estourar para fora do cartão.
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: [
+                                  ElevatedButton(
+                                    onPressed: _generating ? null : _createMap,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor:
+                                          theme.colorScheme.primary,
+                                      foregroundColor:
+                                          theme.colorScheme.onPrimary,
+                                      shape: const StadiumBorder(),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 20, vertical: 12),
+                                      textStyle: const TextStyle(
+                                          fontFamily: 'serif',
+                                          fontSize: 18.36,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                    child: Text(_t('createMap')),
+                                  ),
+                                  OutlinedButton(
+                                    onPressed:
+                                        _generating ? null : _currentMonth,
+                                    style: OutlinedButton.styleFrom(
+                                      shape: const StadiumBorder(),
+                                      side: BorderSide(
+                                          color: theme.colorScheme.outline),
+                                      foregroundColor:
+                                          theme.colorScheme.tertiary,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 20, vertical: 12),
+                                      textStyle: const TextStyle(
+                                          fontFamily: 'serif',
+                                          fontSize: 18.36,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                    child: Text(_t('currentMonth')),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 6),
-                    ...VisibilityZone.values.map(
-                      (zone) => Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Row(
+                    const SizedBox(height: 16),
+                    if (_generating)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 40, vertical: 24),
+                        child: Column(
                           children: [
-                            Container(
-                              width: 18,
-                              height: 18,
-                              color: zoneColor(zone),
+                            const CircularProgressIndicator(),
+                            const SizedBox(height: 12),
+                            Text(_t('generatingMap')),
+                          ],
+                        ),
+                      )
+                    else if (_zones != null &&
+                        _conjunctionUtc != null &&
+                        _eveningDate != null) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          children: [
+                            Text(
+                              title,
+                              style: theme.textTheme.titleLarge
+                                  ?.copyWith(fontSize: 20.4),
+                              textAlign: TextAlign.center,
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                _t(zoneLabelKey(zone)),
-                                style: Theme.of(context).textTheme.bodyMedium,
+                            const SizedBox(height: 4),
+                            Text(
+                              '${_t('inTheEvening')}: '
+                              '${lowercaseDeInMonthYear(eveningFormat.format(_eveningDate!), widget.languageCode)}',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant),
+                              textAlign: TextAlign.center,
+                            ),
+                            Text(
+                              '${_t('conjunctionLabel')}: '
+                              '${conjunctionFormat.format(_conjunctionUtc!)} UTC',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      // ---- O mapa (grade de visibilidade) ----
+                      // Um único mapa-múndi, inteiro na tela e sem repetição
+                      // horizontal: é um desenho equiretangular (não há cópias
+                      // do mundo, como no flutter_map). O InteractiveViewer
+                      // permite zoom e arrastar, mas com boundaryMargin zero
+                      // e zoom mínimo 1: o mapa nunca sai do enquadramento
+                      // nem dá a volta para o outro lado.
+                      // Altura ajustada a pedido de Allyson em 2026-12-10:
+                      // depois de reduzir até a linha vermelha do print
+                      // (proporção 2.25, ~173 px de altura numa tela de
+                      // 390 px), ele pediu +20% de altura (proporção
+                      // 1.875, ~208 px), depois mais +30% (proporção
+                      // 1.44, ~271 px), depois mais +60% (proporção
+                      // 0.9, ~434 px) e depois mais +60% de novo
+                      // (proporção 0.56, ~694 px). Em seguida pediu
+                      // -60% de altura: o quadro passou a usar proporção
+                      // 1.4, com ~278 px de altura na mesma tela. Depois
+                      // pediu +40%: o quadro usou proporção 1.0, com
+                      // ~390 px de altura na mesma tela. Mas proporção
+                      // diferente de 2:1 ESTICA o mapa na vertical (1.0
+                      // estica 2×) e distorce continentes e zonas. Por
+                      // isso o quadro voltou à proporção natural do
+                      // mapa-múndi equiretangular, 2:1 (~195 px de altura
+                      // numa tela de 390 px): o mundo todo continua
+                      // visível, sem distorção; quem quiser ver maior
+                      // usa o zoom dos botões.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 204),
+                          child: _WorldMapView(
+                            zones: _zones!,
+                            location: widget.location,
+                            aspectRatio: 2.0,
+                            repaintBoundaryKey: _mapKey,
+                            restoreTooltip: _t('restoreFraming'),
+                            zoomInTooltip: _t('zoomIn'),
+                            zoomOutTooltip: _t('zoomOut'),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      // ---- Legenda ----
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              _t('legend'),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant),
+                            ),
+                            const SizedBox(height: 6),
+                            ...VisibilityZone.values.map(
+                              (zone) => Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 2),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 14,
+                                      height: 14,
+                                      decoration: BoxDecoration(
+                                        color: zoneColor(zone),
+                                        borderRadius: BorderRadius.circular(3),
+                                        border: Border.all(
+                                            color: theme.colorScheme.outline),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _t(zoneLabelKey(zone)),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            OutlinedButton.icon(
+                              onPressed: _downloadMap,
+                              icon: const Icon(Icons.download, size: 19),
+                              label: Text(_t('downloadMap')),
+                              style: OutlinedButton.styleFrom(
+                                shape: const StadiumBorder(),
+                                side: BorderSide(
+                                    color: theme.colorScheme.primary),
+                                foregroundColor: theme.colorScheme.tertiary,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
+                                textStyle: const TextStyle(
+                                    fontFamily: 'serif',
+                                    fontSize: 18.36,
+                                    fontWeight: FontWeight.bold),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _t('odehNote'),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: _downloadMap,
-                      icon: const Icon(Icons.download),
-                      label: Text(_t('downloadMap')),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: gold,
-                        foregroundColor:
-                            Theme.of(context).colorScheme.onSecondary,
-                      ),
-                    ),
+                    ],
                   ],
                 ),
               ),
-            ],
+            ),
           ],
         ),
       ),
@@ -535,15 +625,17 @@ class _WorldMapViewState extends State<_WorldMapView> {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: const Color(0xFFFFF6DB),
-        shape: const CircleBorder(),
+        color: const Color(0xF2EFE9D6),
+        shape: CircleBorder(
+          side: BorderSide(color: const Color(0xFF1E2942).withOpacity(0.4)),
+        ),
         elevation: 2,
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onPressed,
           child: SizedBox(
-            width: 44,
-            height: 44,
+            width: 36,
+            height: 36,
             child: Center(child: icon),
           ),
         ),
@@ -572,11 +664,11 @@ class _WorldMapViewState extends State<_WorldMapView> {
                 child: Container(
                   key: _viewKey,
                   decoration: BoxDecoration(
+                    color: const Color(0xFF8FB0D8),
                     border: Border.all(
-                      color: Theme.of(context).colorScheme.secondary,
-                      width: 2,
+                      color: Theme.of(context).colorScheme.outline,
                     ),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   // Três camadas empilhadas, cada uma pintando só
                   // o que muda: a base (oceano, continentes, grade)
@@ -586,37 +678,40 @@ class _WorldMapViewState extends State<_WorldMapView> {
                   // local muda. O zoom e o arrastar só recompõem
                   // as camadas já rasterizadas, sem repintar nada
                   // — é isso que deixa o mapa fluido no celular.
-                  child: Stack(
-                    children: [
-                      const Positioned.fill(
-                        child: CustomPaint(
-                          painter: _MapBasePainter(),
-                          isComplex: true,
-                          willChange: false,
-                          child: SizedBox.expand(),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: VisibilityMapPainter(
-                            zones: widget.zones,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Stack(
+                      children: [
+                        const Positioned.fill(
+                          child: CustomPaint(
+                            painter: _MapBasePainter(),
+                            isComplex: true,
+                            willChange: false,
+                            child: SizedBox.expand(),
                           ),
-                          isComplex: true,
-                          willChange: false,
-                          child: const SizedBox.expand(),
                         ),
-                      ),
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _MapOverlayPainter(
-                            location: widget.location,
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: VisibilityMapPainter(
+                              zones: widget.zones,
+                            ),
+                            isComplex: true,
+                            willChange: false,
+                            child: const SizedBox.expand(),
                           ),
-                          isComplex: true,
-                          willChange: false,
-                          child: const SizedBox.expand(),
                         ),
-                      ),
-                    ],
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _MapOverlayPainter(
+                              location: widget.location,
+                            ),
+                            isComplex: true,
+                            willChange: false,
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -624,34 +719,31 @@ class _WorldMapViewState extends State<_WorldMapView> {
           ),
           Positioned(
             right: 8,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _controlButton(
-                    icon: const Icon(Icons.add, color: Color(0xFF0A1F44)),
-                    tooltip: widget.zoomInTooltip,
-                    onPressed: () => _zoom(1.5),
+            bottom: 8,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _controlButton(
+                  icon: const Icon(Icons.add, color: Color(0xFF1E2942)),
+                  tooltip: widget.zoomInTooltip,
+                  onPressed: () => _zoom(1.5),
+                ),
+                const SizedBox(height: 8),
+                _controlButton(
+                  icon: const Icon(Icons.remove, color: Color(0xFF1E2942)),
+                  tooltip: widget.zoomOutTooltip,
+                  onPressed: () => _zoom(1 / 1.5),
+                ),
+                const SizedBox(height: 8),
+                _controlButton(
+                  icon: const Icon(
+                    Icons.zoom_out_map,
+                    color: Color(0xFF1E2942),
                   ),
-                  const SizedBox(height: 8),
-                  _controlButton(
-                    icon: const Icon(Icons.remove, color: Color(0xFF0A1F44)),
-                    tooltip: widget.zoomOutTooltip,
-                    onPressed: () => _zoom(1 / 1.5),
-                  ),
-                  const SizedBox(height: 8),
-                  _controlButton(
-                    icon: const Icon(
-                      Icons.zoom_out_map,
-                      color: Color(0xFF0A1F44),
-                    ),
-                    tooltip: widget.restoreTooltip,
-                    onPressed: _resetView,
-                  ),
-                ],
-              ),
+                  tooltip: widget.restoreTooltip,
+                  onPressed: _resetView,
+                ),
+              ],
             ),
           ),
         ],
@@ -680,7 +772,7 @@ class _MapBasePainter extends CustomPainter {
     // 1. Ocean: pale light blue, like the HilalMap print.
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = const Color(0xFFBFE3F0),
+      Paint()..color = const Color(0xFF8FB0D8),
     );
 
     // 2. Land, filled in cream.
@@ -690,11 +782,11 @@ class _MapBasePainter extends CustomPainter {
           ring.map((p) => _projectPoint(p.lat, p.lon, size)).toList();
       land.addPolygon(points, true);
     }
-    canvas.drawPath(land, Paint()..color = const Color(0xFFFFF6DB));
+    canvas.drawPath(land, Paint()..color = const Color(0xFFEFE9D6));
 
     // 3. Graticule every 30 degrees, dark on the light map.
     final gridPaint = Paint()
-      ..color = const Color(0xFF1F2937).withOpacity(0.12)
+      ..color = const Color(0xFFF0E3B2).withOpacity(0.14)
       ..strokeWidth = 1;
     for (var lon = -180; lon <= 180; lon += 30) {
       final x = (lon + 180) / 360 * size.width;
@@ -750,7 +842,7 @@ class VisibilityMapPainter extends CustomPainter {
       final zone = VisibilityZone.values[i];
       canvas.drawPath(
         paths[i],
-        Paint()..color = zoneColor(zone).withOpacity(0.62),
+        Paint()..color = zoneColor(zone).withOpacity(0.55),
       );
     }
   }
@@ -773,9 +865,9 @@ class _MapOverlayPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     // Country borders in dark charcoal, on top of the zones.
     final borderPaint = Paint()
-      ..color = const Color(0xFF374151).withOpacity(0.9)
+      ..color = const Color(0xFF1E2942).withOpacity(0.65)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
+      ..strokeWidth = 0.5;
     for (final ring in countryBorders) {
       final path = Path();
       for (var i = 0; i < ring.length; i++) {
@@ -790,44 +882,29 @@ class _MapOverlayPainter extends CustomPainter {
       canvas.drawPath(path, borderPaint);
     }
 
-    // User location: gold star.
-    final starCenter =
-        _projectPoint(location.latitude, location.longitude, size);
-    final star = _starPath(starCenter, 9, 4);
-    canvas.drawPath(
-      star,
-      Paint()..color = const Color(0xFFD4AF37),
-    );
-    canvas.drawPath(
-      star,
+    // User location: gold dot with navy outline and outer ring,
+    // como na web.
+    final center = _projectPoint(location.latitude, location.longitude, size);
+    canvas.drawCircle(
+      center,
+      3.4,
       Paint()
-        ..color = const Color(0xFF0A1F44)
+        ..color = const Color(0xFFD4AF37)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
+        ..strokeWidth = 1.0,
     );
-  }
-
-  Path _starPath(Offset center, double outer, double inner) {
-    final path = Path();
-    for (var i = 0; i < 10; i++) {
-      final angle = -math.pi / 2 + i * math.pi / 5;
-      final radius = i.isEven ? outer : inner;
-      final point = Offset(
-        center.dx + radius * math.cos(angle),
-        center.dy + radius * math.sin(angle),
-      );
-      if (i == 0) {
-        path.moveTo(point.dx, point.dy);
-      } else {
-        path.lineTo(point.dx, point.dy);
-      }
-    }
-    path.close();
-    return path;
+    canvas.drawCircle(center, 2, Paint()..color = const Color(0xFFD4AF37));
+    canvas.drawCircle(
+      center,
+      2,
+      Paint()
+        ..color = const Color(0xFF071631)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _MapOverlayPainter oldDelegate) {
-    return oldDelegate.location != location;
-  }
+  bool shouldRepaint(covariant _MapOverlayPainter oldDelegate) =>
+      oldDelegate.location != location;
 }

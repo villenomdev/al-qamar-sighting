@@ -1,13 +1,15 @@
-// Tela inicial: Lua grande na fase atual, próximos eventos lunares e
-// horários de nascer e pôr da Lua para a localidade escolhida.
+// Tela inicial, alinhada à versão web (Allyson, 2026-12-11):
+// caligrafia no topo, data completa serifada dourada, data Hijri,
+// local, Lua realista grande flanqueada por nascer/pôr, nome da
+// fase, iluminação/idade, cartão "Datas das fases", botão de
+// atualizar à direita e cartão "Local de observação".
 //
 // A localidade vem do estado do app (main.dart) e é persistida em
-// SharedPreferences. Todos os horários são calculados para essa
-// localidade com o motor Meeus (lib/services/moon_calculator.dart):
-// nascer/pôr em UTC, convertidos para o horário local da cidade com
-// o fuso estimado pela longitude (ver lib/models/location.dart).
-// O botão de atualizar usa o GPS e ajusta a localidade para a cidade
-// mais próxima do banco de dados.
+// SharedPreferences. Nascer/pôr são calculados com o motor Meeus
+// (lib/services/moon_calculator.dart) em UTC e exibidos no fuso do
+// local (tabela por país em lib/models/location.dart — Recife é
+// UTC-3; a estimativa antiga por longitude dava UTC-2:30 e os
+// horários saíam ~30 min atrasados em relação à web).
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -22,8 +24,9 @@ import '../services/hijri_calendar.dart';
 import '../services/location_store.dart';
 import '../services/moon_calculator.dart';
 import '../services/persian_calendar.dart';
-import '../widgets/location_picker.dart';
 import '../widgets/moon_painter.dart';
+import '../widgets/observation_location_card.dart';
+import '../widgets/star_pattern_background.dart';
 
 class HomeScreen extends StatefulWidget {
   final String languageCode;
@@ -33,18 +36,11 @@ class HomeScreen extends StatefulWidget {
 
   /// Cor aplicada por cima do PNG dourado da caligrafia (tint com
   /// BlendMode.srcIn). Null mantém o dourado original; nos temas
-  /// claros (Claro e Aqua) vem preta, para ler sobre o fundo claro
-  /// (Allyson, 2026-12-11).
+  /// claros (Claro e Aqua) vem preta.
   final Color? calligraphyColor;
 
-  /// Sistema de calendário das datas da seção "Datas das fases"
-  /// (Configurações > Interface > Calendário, Allyson, 2026-12-11):
-  /// Gregoriano, Hijrah ou Persa. No Gregoriano, as datas ficam
-  /// como antes; no Hijrah e no Persa, a data de cada linha passa a
-  /// ser do sistema escolhido (mesma conversão da tela do
-  /// Calendário, lib/screens/calendar_screen.dart). As linhas
-  /// mostram só a data, sem o horário e sem o dia da semana
-  /// (Allyson, 2026-12-11). O padrão é Gregoriano.
+  /// Sistema de calendário das datas da seção "Datas das fases":
+  /// Gregoriano, Hijrah ou Persa.
   final String calendarType;
 
   const HomeScreen({
@@ -79,11 +75,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return widget.location.countryName;
   }
 
-  Future<void> _pickLocation() async {
-    final chosen = await showLocationPicker(context, widget.languageCode);
-    if (chosen != null) widget.onLocationChanged(chosen);
-  }
-
   Future<void> _refreshFromGps() async {
     try {
       var permission = await Geolocator.checkPermission();
@@ -114,20 +105,34 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Nome curto da fase como na web ("Crescente", "Lua nova").
+  String _phaseName(String key) {
+    switch (key) {
+      case 'waxingCrescent':
+        return _t('crescentPhase');
+      case 'newMoon':
+        return _t('newMoonPhase');
+      default:
+        return _t(key);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final nowUtc = DateTime.now().toUtc();
     final location = widget.location;
-    // Data/hora "agora" no fuso da cidade escolhida.
-    final localNow = utcToLocalWallClock(nowUtc, location.longitude);
+    final localNow = utcToLocationWallClock(nowUtc, location);
     final localDate = DateTime(localNow.year, localNow.month, localNow.day);
-    final gold = Theme.of(context).colorScheme.secondary;
-    // Eventos e nome da fase no fuso do local de observação: a Lua
-    // Nova vale só no dia local da conjunção verdadeira (ver
-    // lib/moon/moon_phase.dart); sem a longitude, 9/12/2026 em Recife
-    // apareceria como Lua Nova por engano (a conjunção foi 8/12 21h51
-    // no horário local).
-    final events = upcomingLunarEvents(nowUtc, longitude: location.longitude);
+    final accent = theme.colorScheme.primary;
+    final accentBright = theme.colorScheme.tertiary;
+    final dim = theme.colorScheme.onSurfaceVariant;
+
+    final events = upcomingLunarEvents(
+      nowUtc,
+      longitude: location.longitude,
+      countryCode: location.countryCode,
+    );
     final riseSet = MoonCalculator.moonRiseSetUtc(
       localDate,
       location.latitude,
@@ -135,23 +140,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     final hijri = gregorianToHijri(localDate);
     final timeFormat = DateFormat.Hm(widget.languageCode);
-    final dateFormat = DateFormat.yMMMMd(widget.languageCode);
-    // Só a data, sem o horário e sem o dia da semana, nas linhas de
-    // "Datas das fases" (Allyson, 2026-12-11): no Gregoriano, dia +
-    // mês abreviado no idioma escolhido ("17 de dez."), no mesmo
-    // estilo dos intervalos ("9/10 de dez.", "5/6 de jan.").
     final eventDateFormat = DateFormat.MMMd(widget.languageCode);
 
     String formatLocalTime(DateTime? utc) {
       if (utc == null) return '—';
-      return timeFormat.format(
-        utcToLocalWallClock(utc, location.longitude),
-      );
+      return timeFormat.format(utcToLocationWallClock(utc, location));
     }
 
-    // Data de um dia no sistema de calendário escolhido, como
-    // (dia, mês, ano): Hijri no Hijrah, Jalali no Persa — mesma
-    // conversão da tela do Calendário.
     (int, int, int) convertedDate(DateTime local) {
       if (widget.calendarType == calendarHijri) {
         final h = gregorianToHijri(local);
@@ -161,43 +156,27 @@ class _HomeScreenState extends State<HomeScreen> {
       return (p.day, p.month, p.year);
     }
 
-    // Chaves de tradução dos nomes dos meses no sistema escolhido.
     final monthKeys = widget.calendarType == calendarHijri
         ? hijriMonthKeys
         : persianMonthKeys;
 
     String formatLocalDate(DateTime utc) {
-      final local = utcToLocalWallClock(utc, location.longitude);
+      final local = utcToLocationWallClock(utc, location);
       if (widget.calendarType == calendarGregorian) {
         return eventDateFormat.format(local);
       }
-      // No Hijrah e no Persa, a data é do sistema escolhido (dia +
-      // nome do mês traduzido + ano), sem o horário
-      // ("7 Rajab 1448", "25 Azar 1405").
       final (d, m, y) = convertedDate(local);
       return '$d ${_t(monthKeys[m - 1])} $y';
     }
 
-    // Intervalo de dois dias ("9/10 de dez.", "5/6 de jan.",
-    // "8/9 de jan.") para Crescente (avistamento), Urjoon
-    // al-qadeem e Início do próximo mês (previsto). Como nas outras
-    // linhas, a data NÃO mostra o dia da semana, só a data.
     String formatLocalDateRange(DateTime startUtc, DateTime endUtc) {
-      final start = utcToLocalWallClock(startUtc, location.longitude);
-      final end = utcToLocalWallClock(endUtc, location.longitude);
+      final start = utcToLocationWallClock(startUtc, location);
+      final end = utcToLocationWallClock(endUtc, location);
       if (widget.calendarType != calendarGregorian) {
-        // No Hijrah e no Persa, o intervalo usa as datas convertidas:
-        // mesmo mês e ano ("18/19 Azar 1405"), meses diferentes no
-        // mesmo ano ("30 Rajab 1448 / 1 Shaban 1448") ou anos
-        // diferentes ("30 Esfand 1405 / 1 Farvardin 1406").
         final (sDay, sMonth, sYear) = convertedDate(start);
         final (eDay, eMonth, eYear) = convertedDate(end);
         if (sMonth == eMonth && sYear == eYear) {
           return '$sDay/$eDay ${_t(monthKeys[eMonth - 1])} $eYear';
-        }
-        if (sYear == eYear) {
-          return '$sDay ${_t(monthKeys[sMonth - 1])} $sYear / '
-              '$eDay ${_t(monthKeys[eMonth - 1])} $eYear';
         }
         return '$sDay ${_t(monthKeys[sMonth - 1])} $sYear / '
             '$eDay ${_t(monthKeys[eMonth - 1])} $eYear';
@@ -214,249 +193,249 @@ class _HomeScreenState extends State<HomeScreen> {
           '${monthDayFormat.format(end)}';
     }
 
+    // Data completa como na web: "sexta-feira, 11 de dezembro de 2026".
+    final fullDate = lowercaseDeInMonthYear(
+      DateFormat('EEEE, d MMMM yyyy', widget.languageCode).format(localNow),
+      widget.languageCode,
+    );
+    final ageDays = moonAge(nowUtc);
+    final illumination = moonIllumination(nowUtc);
+    final ageText = NumberFormat('0.0', widget.languageCode).format(ageDays);
+
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            // Cabeçalho aprovado por Allyson (2026-12-10): a caligrafia
-            // árabe "رؤية القمر" em dourado, centralizada no topo,
-            // sozinha. Desde 2026-12-11 a imagem é um PNG de fundo
-            // transparente (1417×534, proporção ~2,65:1), então o
-            // azul-marinho da AppBar aparece atrás da caligrafia dourada.
-            // Ela é exibida grande, como um logotipo (100 px de altura),
-            // por isso a AppBar é mais alta (116 px). O botão de ajuda
-            // "?" (rub el hizb) saiu do topo em 2026-12-11 e foi para a
-            // aba FAQ da navegação inferior, entre Mapa e Configurações
-            // (ver lib/main.dart).
-            //
-            // Cabeçalho que some ao rolar (Allyson, 2026-12-10): sem
-            // pinned e sem floating, a AppBar rola junto com o conteúdo
-            // e some quando o usuário arrasta para baixo; só reaparece
-            // quando ele arrasta para cima e chega ao topo.
-            toolbarHeight: 116,
-            centerTitle: true,
-            pinned: false,
-            floating: false,
-            snap: false,
-            title: Image.asset(
-              'assets/images/calligraphy_header.png',
-              key: const Key('calligraphyHeader'),
-              height: 100,
-              fit: BoxFit.contain,
-              // Tint preta nos temas claros; null mantém o dourado.
-              color: widget.calligraphyColor,
-              colorBlendMode: BlendMode.srcIn,
-              semanticLabel: 'رؤية القمر — Al-Qamar Sighting',
+      body: StarPatternBackground(
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              // Caligrafia centralizada, sozinha, rolando com o
+              // conteúdo (some ao descer, volta no topo), como na web.
+              toolbarHeight: 116,
+              centerTitle: true,
+              pinned: false,
+              floating: false,
+              snap: false,
+              title: Image.asset(
+                'assets/images/calligraphy_header.png',
+                key: const Key('calligraphyHeader'),
+                height: 100,
+                fit: BoxFit.contain,
+                color: widget.calligraphyColor,
+                colorBlendMode: BlendMode.srcIn,
+                semanticLabel: 'رؤية القمر — Al-Qamar Sighting',
+              ),
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Divider(height: 1, color: theme.colorScheme.outline),
+              ),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    _t('currentPhase'),
-                    style: Theme.of(context).textTheme.titleLarge,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  // Lua ao centro, com o nascer à esquerda e o pôr à direita,
-                  // na mesma altura. As duas colunas laterais têm altura fixa
-                  // idêntica (círculo + hora + rótulo), por isso os círculos
-                  // das setas ficam exatamente no mesmo nível vertical.
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      const sideWidth = 84.0;
-                      const gapWidth = 8.0;
-                      final moonSize =
-                          (constraints.maxWidth - 2 * sideWidth - 2 * gapWidth)
-                              .clamp(120.0, 220.0);
-                      return Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          _RiseSetColumn(
-                            icon: Icons.arrow_upward,
-                            label: _t('moonrise'),
-                            time: formatLocalTime(riseSet.riseUtc),
-                          ),
-                          const SizedBox(width: gapWidth),
-                          MoonWidget(date: nowUtc, size: moonSize),
-                          const SizedBox(width: gapWidth),
-                          _RiseSetColumn(
-                            icon: Icons.arrow_downward,
-                            label: _t('moonset'),
-                            time: formatLocalTime(riseSet.setUtc),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _t(moonPhaseNameKey(nowUtc, longitude: location.longitude)),
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(color: gold),
-                    textAlign: TextAlign.center,
-                  ),
-                  Text(
-                    '${_t('moonAge')}: ${moonAge(nowUtc).toStringAsFixed(1)} ${_t('days')}'
-                    ' • ${_t('illumination')}: '
-                    '${(moonIllumination(nowUtc) * 100).toStringAsFixed(0)}%',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    lowercaseDeInMonthYear(
-                      dateFormat.format(localNow),
-                      widget.languageCode,
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      fullDate,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontSize: 20.4,
+                        color: accentBright,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  Text(
-                    '${hijri.day} ${_t(hijriMonthKeys[hijri.month - 1])} '
-                    '${hijri.year} AH',
-                    style: Theme.of(context).textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  // Localidade: "Recife, Brasil" + botão de atualizar (GPS),
-                  // logo abaixo da data Hijri (que fica abaixo da data
-                  // gregoriana): data gregoriana, data Hijri, localidade.
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.place,
-                          color: Theme.of(context).colorScheme.primary),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: TextButton(
-                          onPressed: _pickLocation,
+                    const SizedBox(height: 2),
+                    Text(
+                      '${hijri.day} ${_t(hijriMonthKeys[hijri.month - 1])} '
+                      '${hijri.year} AH',
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(fontSize: 14.28, color: dim),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.place_outlined, size: 15, color: accent),
+                        const SizedBox(width: 6),
+                        Flexible(
                           child: Text(
                             _locationLabel(),
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(
-                                    color: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.color),
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(fontSize: 14.28, color: dim),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.refresh),
-                        color: gold,
-                        tooltip: _t('useGps'),
-                        onPressed: _refreshFromGps,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${_t('approximateTimes')} — ${_locationLabel()}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                  Text(
-                    _t('locationApproximateNote'),
-                    style: Theme.of(context).textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 20),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      _t('upcomingEvents'),
-                      style: Theme.of(context).textTheme.titleMedium,
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  // Linhas de eventos: Row em vez de ListTile, para a coluna
-                  // da data ter sempre a largura intrínseca do texto e a
-                  // data NUNCA quebrar de linha (correção de Allyson,
-                  // 2026-12-10: "8/9 de jan." quebrava entre "de" e "jan.").
-                  // O título fica com o espaço restante (Expanded) e a data,
-                  // com softWrap false, fica inteira numa só linha.
-                  ...events.map(
-                    (e) => Card(
+                    const SizedBox(height: 16),
+                    // Lua 216px ao centro, nascer à esquerda e pôr à
+                    // direita (grade 1fr auto 1fr da web).
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 86),
+                            child: _RiseSetColumn(
+                              icon: Icons.arrow_upward,
+                              label: _t('moonrise'),
+                              time: formatLocalTime(riseSet.riseUtc),
+                            ),
+                          ),
+                        ),
+                        MoonWidget(
+                          date: nowUtc,
+                          size: 216,
+                          latitude: location.latitude,
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 86),
+                            child: _RiseSetColumn(
+                              icon: Icons.arrow_downward,
+                              label: _t('moonset'),
+                              time: formatLocalTime(riseSet.setUtc),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _phaseName(moonPhaseNameKey(
+                        nowUtc,
+                        longitude: location.longitude,
+                        countryCode: location.countryCode,
+                      )),
+                      style: theme.textTheme.displaySmall?.copyWith(
+                        fontSize: 30.6,
+                        fontWeight: FontWeight.bold,
+                        color: accentBright,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${_t('illumination')} '
+                      '${(illumination * 100).toStringAsFixed(0)}% · '
+                      '${_t('moonAge')} $ageText ${_t('days')}',
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(fontSize: 14.28, color: dim),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    // Cartão "Datas das fases": título serifado e
+                    // linhas divididas, nome à esquerda e data
+                    // serifada dourada à direita, como na web.
+                    Card(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 8),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
+                            horizontal: 20, vertical: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            MoonWidget(date: e.date, size: 40),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    _t(e.key),
-                                    // Com a fonte maior (até 18 pt,
-                                    // Configurações > Fonte), a data à
-                                    // direita ocupa mais largura e sobra
-                                    // pouco para o título: ele pode
-                                    // quebrar em até 2 linhas e, se ainda
-                                    // não couber, usa reticências, para a
-                                    // linha nunca estourar. A data continua
-                                    // com softWrap false (regra de Allyson,
-                                    // 2026-12-10: \"8/9 de jan.\" não pode
-                                    // quebrar).
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  if (e.key == 'urjoon')
-                                    Text(
-                                      _t('urjoonDescription'),
-                                      style:
-                                          Theme.of(context).textTheme.bodySmall,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                ],
-                              ),
+                            Text(
+                              _t('phaseDates'),
+                              style: theme.textTheme.titleMedium
+                                  ?.copyWith(fontSize: 18.36),
                             ),
-                            const SizedBox(width: 8),
-                            // A data fica inteira numa só linha (regra de
-                            // Allyson, 2026-12-10) e, com a fonte maior
-                            // (até 18 pt), encolhe o suficiente para caber
-                            // em vez de estourar a linha.
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  e.endDate == null
-                                      ? formatLocalDate(e.date)
-                                      : formatLocalDateRange(
-                                          e.date, e.endDate!),
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                  softWrap: false,
-                                  textAlign: TextAlign.right,
+                            const SizedBox(height: 8),
+                            for (var i = 0; i < events.length; i++) ...[
+                              if (i > 0)
+                                Divider(
+                                    height: 1,
+                                    color: theme.colorScheme.outline),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            _t(events[i].key),
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(fontSize: 15.3),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          if (events[i].key == 'urjoon')
+                                            Text(
+                                              _t('urjoonDescription'),
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(color: dim),
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerRight,
+                                        child: Text(
+                                          events[i].endDate == null
+                                              ? formatLocalDate(events[i].date)
+                                              : formatLocalDateRange(
+                                                  events[i].date,
+                                                  events[i].endDate!),
+                                          style: TextStyle(
+                                            fontFamily: 'serif',
+                                            fontSize: 15.3,
+                                            color: accentBright,
+                                          ),
+                                          softWrap: false,
+                                          textAlign: TextAlign.right,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
+                            ],
                           ],
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    // Botão atualizar (GPS) sozinho à direita, como na web.
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: theme.colorScheme.outline),
+                        ),
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          icon: Icon(Icons.refresh, size: 17, color: accent),
+                          tooltip: _t('useGps'),
+                          onPressed: _refreshFromGps,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ObservationLocationCard(
+                      languageCode: widget.languageCode,
+                      location: location,
+                      onLocationChanged: widget.onLocationChanged,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -475,52 +454,40 @@ class _RiseSetColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gold = Theme.of(context).colorScheme.secondary;
-    // Coluna de altura fixa (64 + 8 + 30 + 42): nascer e pôr têm
-    // exatamente a mesma altura, então o Row centraliza as duas
-    // juntas e os círculos das setas ficam no mesmo nível vertical,
-    // com as horas e os rótulos alinhados abaixo deles.
-    // (30/42 em vez de 28/40: folga para as fontes 2% maiores.)
-    return SizedBox(
-      width: 84,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: gold, width: 1.5),
-            ),
-            child: Icon(icon, size: 32, color: gold),
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: accent),
           ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 30,
-            child: Center(
-              child: Text(
-                time,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(color: gold),
-                textAlign: TextAlign.center,
-              ),
-            ),
+          child: Icon(icon, size: 20, color: accent),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          time,
+          style: TextStyle(
+            fontFamily: 'serif',
+            fontSize: 24.48,
+            height: 1.0,
+            color: theme.colorScheme.onSurface,
           ),
-          SizedBox(
-            height: 42,
-            child: Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
+          textAlign: TextAlign.center,
+        ),
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontSize: 12.24,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
-        ],
-      ),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 }

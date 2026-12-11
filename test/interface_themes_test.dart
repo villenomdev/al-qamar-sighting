@@ -53,7 +53,7 @@ void main() {
       (tester) async {
     await _pumpApp(tester);
 
-    expect(_scaffoldBackground(tester), const Color(0xFF0A1F44));
+    expect(_scaffoldBackground(tester), const Color(0xFF071631));
     expect(_calligraphyColor(tester), isNull,
         reason: 'in Alcorão Azul the calligraphy keeps its gold colour');
   });
@@ -62,21 +62,21 @@ void main() {
       (tester) async {
     await _pumpApp(tester, prefs: {'interface_style': themeLight});
 
-    expect(_scaffoldBackground(tester), const Color(0xFFFAF6EC));
+    expect(_scaffoldBackground(tester), const Color(0xFFEDF1F7));
     expect(_calligraphyColor(tester), Colors.black,
         reason: 'in Claro the calligraphy must be black to read on '
             'the light background');
     // Light theme text is dark navy, not cream.
     final context = tester.element(find.text('Início'));
     expect(
-        Theme.of(context).textTheme.bodyMedium!.color, const Color(0xFF0A1F44));
+        Theme.of(context).textTheme.bodyMedium!.color, const Color(0xFF1B2A4A));
   });
 
   testWidgets('saved Aqua theme: aqua background, black calligraphy',
       (tester) async {
     await _pumpApp(tester, prefs: {'interface_style': themeAqua});
 
-    expect(_scaffoldBackground(tester), const Color(0xFFCDEAE6));
+    expect(_scaffoldBackground(tester), const Color(0xFFD7F0EE));
     expect(_calligraphyColor(tester), Colors.black);
   });
 
@@ -92,7 +92,7 @@ void main() {
   testWidgets('choosing Preto in Settings applies it and saves it',
       (tester) async {
     await _pumpApp(tester);
-    expect(_scaffoldBackground(tester), const Color(0xFF0A1F44),
+    expect(_scaffoldBackground(tester), const Color(0xFF071631),
         reason: 'starts in the default Alcorão Azul theme');
 
     await tester.tap(find.text('Configurações'));
