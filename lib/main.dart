@@ -278,7 +278,7 @@ class _AlQamarAppState extends State<AlQamarApp> {
         sightings: sightings,
         reminders: _reminderData,
       );
-      final savedPath = await FilePicker.saveFile(
+      final savedPath = await FilePicker.platform.saveFile(
         dialogTitle: t('exportBackup', _languageCode),
         fileName: kBackupFileName,
         type: FileType.custom,
@@ -300,7 +300,7 @@ class _AlQamarAppState extends State<AlQamarApp> {
   /// não faz nada.
   Future<void> _importBackup() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final result = await FilePicker.platform.pickFiles(
         dialogTitle: t('importBackup', _languageCode),
         type: FileType.custom,
         allowedExtensions: ['json'],
