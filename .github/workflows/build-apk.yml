@@ -78,12 +78,13 @@ jobs:
           base64 -d assets/icon/app_icon.png.b64 > /tmp/app_icon.png
           test -s /tmp/app_icon.png
           res=android/app/src/main/res
+          if command -v magick >/dev/null 2>&1; then IM=magick; elif command -v convert >/dev/null 2>&1; then IM=convert; else sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick; IM=convert; fi
           # density, legacy icon px, adaptive canvas px, adaptive content px
           for spec in "mdpi 48 108 72" "hdpi 72 162 108" "xhdpi 96 216 144" "xxhdpi 144 324 216" "xxxhdpi 192 432 288"; do
             set -- $spec
             mkdir -p "$res/mipmap-$1"
-            convert /tmp/app_icon.png -resize "${2}x${2}" "$res/mipmap-$1/ic_launcher.png"
-            convert /tmp/app_icon.png -resize "${4}x${4}" -background none -gravity center -extent "${3}x${3}" "$res/mipmap-$1/ic_launcher_foreground.png"
+            "$IM" /tmp/app_icon.png -resize "${2}x${2}" "$res/mipmap-$1/ic_launcher.png"
+            "$IM" /tmp/app_icon.png -resize "${4}x${4}" -background none -gravity center -extent "${3}x${3}" "$res/mipmap-$1/ic_launcher_foreground.png"
           done
           mkdir -p "$res/mipmap-anydpi-v26"
           cat > "$res/mipmap-anydpi-v26/ic_launcher.xml" <<'XML'
