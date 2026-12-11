@@ -1,0 +1,122 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter 3.24.x
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.x'
+          channel: stable
+
+      # The repository intentionally contains only AndroidManifest.xml
+      # (permissions and launcher activity); the rest of the Android
+      # scaffold (Gradle wrapper, build files, MainActivity) is generated
+      # here on first build so no binary files need to be committed.
+      # Our AndroidManifest.xml (with camera/location permissions) is
+      # restored after generation, and the generated build.gradle is
+      # patched to the app's applicationId (com.villenomdev.alqamarsighting).
+      # The calligraphy header PNG is stored base64-encoded
+      # (assets/images/calligraphy_header.png.b64) because the push
+      # path is text-only; it is decoded back to the PNG before building.
+      # The launcher icon follows the same pattern
+      # (assets/icon/app_icon.png.b64): after the scaffold exists it is
+      # decoded and installed as ic_launcher in every mipmap density,
+      # plus the adaptive icon (foreground scaled into the safe zone on
+      # the icon's navy background color).
+      - name: Generate Android scaffold if missing
+        run: |
+          if [ ! -f android/app/build.gradle.kts ] && [ ! -f android/app/build.gradle ]; then
+            cp android/app/src/main/AndroidManifest.xml /tmp/AlQamarAndroidManifest.xml
+            flutter create --platforms=android --org com.villenomdev --project-name al_qamar_sighting .
+            cp /tmp/AlQamarAndroidManifest.xml android/app/src/main/AndroidManifest.xml
+            sed -i '/applicationId = /s/com\.villenomdev\.al_qamar_sighting/com.villenomdev.alqamarsighting/' android/app/build.gradle
+            grep -q 'applicationId = "com.villenomdev.alqamarsighting"' android/app/build.gradle
+            # flutter_local_notifications needs core library desugaring
+            # for scheduled notifications (phase alerts and reminders).
+            python3 - <<'PYEOF'
+            from pathlib import Path
+            gradle = Path('android/app/build.gradle')
+            text = gradle.read_text()
+            text = text.replace(
+                '    compileOptions {',
+                '    compileOptions {\n        coreLibraryDesugaringEnabled = true',
+                1,
+            )
+            text += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'\n}\n"
+            gradle.write_text(text)
+            PYEOF
+            grep -q 'coreLibraryDesugaringEnabled = true' android/app/build.gradle
+            grep -q 'desugar_jdk_libs' android/app/build.gradle
+            git checkout -- pubspec.yaml .gitignore analysis_options.yaml 2>/dev/null || true
+          fi
+
+      - name: Restore calligraphy asset
+        run: |
+          base64 -d assets/images/calligraphy_header.png.b64 > assets/images/calligraphy_header.png
+          test -s assets/images/calligraphy_header.png
+
+      - name: Install launcher icon
+        run: |
+          base64 -d assets/icon/app_icon.png.b64 > /tmp/app_icon.png
+          test -s /tmp/app_icon.png
+          res=android/app/src/main/res
+          # density, legacy icon px, adaptive canvas px, adaptive content px
+          for spec in "mdpi 48 108 72" "hdpi 72 162 108" "xhdpi 96 216 144" "xxhdpi 144 324 216" "xxxhdpi 192 432 288"; do
+            set -- $spec
+            mkdir -p "$res/mipmap-$1"
+            convert /tmp/app_icon.png -resize "${2}x${2}" "$res/mipmap-$1/ic_launcher.png"
+            convert /tmp/app_icon.png -resize "${4}x${4}" -background none -gravity center -extent "${3}x${3}" "$res/mipmap-$1/ic_launcher_foreground.png"
+          done
+          mkdir -p "$res/mipmap-anydpi-v26"
+          cat > "$res/mipmap-anydpi-v26/ic_launcher.xml" <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/al_qamar_icon_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          XML
+          cp "$res/mipmap-anydpi-v26/ic_launcher.xml" "$res/mipmap-anydpi-v26/ic_launcher_round.xml"
+          cat > "$res/values/ic_launcher_colors.xml" <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="al_qamar_icon_background">#102250</color>
+          </resources>
+          XML
+          test -s "$res/mipmap-xxxhdpi/ic_launcher.png"
+          test -s "$res/mipmap-xxxhdpi/ic_launcher_foreground.png"
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Name the APK al-qamar-sighting.apk
+        run: cp build/app/outputs/flutter-apk/app-release.apk al-qamar-sighting.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-qamar-sighting
+          path: al-qamar-sighting.apk
