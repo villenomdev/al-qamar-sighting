@@ -1,0 +1,608 @@
+// Tela de configurações: seção "Interface" com "Selecionar interface"
+// e "Idioma", e a localidade de observação.
+//
+// "Selecionar interface" abre a escolha de tema do app (Claro, Aqua,
+// Alcorão Azul ou Preto — Alcorão Azul é o azul-marinho e dourado atual
+// e o padrão); "Idioma" abre a lista dos 15 idiomas e muda o idioma do
+// app inteiro ao escolher.
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../data/locations.dart';
+import '../l10n/strings.dart';
+import '../models/calendar_type.dart';
+import '../models/location.dart';
+import '../models/reminder.dart';
+import '../theme/app_theme.dart';
+import '../widgets/location_picker.dart';
+
+class SettingsScreen extends StatelessWidget {
+  final String languageCode;
+  final ValueChanged<String> onLanguageChanged;
+  final AppLocation location;
+  final ValueChanged<AppLocation> onLocationChanged;
+  final String interfaceStyle;
+  final ValueChanged<String> onInterfaceChanged;
+  final double fontSize;
+  final ValueChanged<double> onFontSizeChanged;
+  final String calendarType;
+  final ValueChanged<String> onCalendarTypeChanged;
+  final VoidCallback onImportBackup;
+  final VoidCallback onExportBackup;
+
+  /// Alertas de fases da Lua escolhidos e lembretes do usuário
+  /// (seção "Lembrete", entre Interface e Backup). Os callbacks
+  /// devolvem se a permissão de notificações foi concedida.
+  final Set<String> phaseAlerts;
+  final Future<bool> Function(Set<String>)? onPhaseAlertsChanged;
+  final List<UserReminder> reminders;
+  final Future<bool> Function(UserReminder)? onReminderCreated;
+  final ValueChanged<UserReminder>? onReminderDeleted;
+
+  const SettingsScreen({
+    super.key,
+    required this.languageCode,
+    required this.onLanguageChanged,
+    required this.location,
+    required this.onLocationChanged,
+    required this.interfaceStyle,
+    required this.onInterfaceChanged,
+    required this.fontSize,
+    required this.onFontSizeChanged,
+    required this.calendarType,
+    required this.onCalendarTypeChanged,
+    required this.onImportBackup,
+    required this.onExportBackup,
+    this.phaseAlerts = const {},
+    this.onPhaseAlertsChanged,
+    this.reminders = const [],
+    this.onReminderCreated,
+    this.onReminderDeleted,
+  });
+
+  String _t(String key) => t(key, languageCode);
+
+  String _locationLabel() {
+    if (languageCode == 'pt') {
+      var countryPt = location.countryName;
+      for (final country in allCountries) {
+        if (country.code == location.countryCode) {
+          countryPt = country.namePt;
+          break;
+        }
+      }
+      return location.labelPt(countryPt);
+    }
+    return location.label;
+  }
+
+  Future<void> _pickLocation(BuildContext context) async {
+    final chosen = await showLocationPicker(context, languageCode);
+    if (chosen != null) onLocationChanged(chosen);
+  }
+
+  Future<void> _pickInterface(BuildContext context) async {
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('interfaceDialog'),
+        title: Text(_t('selectInterface')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final value in allInterfaceThemes)
+              RadioListTile<String>(
+                title: Text(_t(interfaceThemeLabelKey(value))),
+                value: value,
+                groupValue: interfaceStyle,
+                onChanged: (value) => Navigator.of(context).pop(value),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null) onInterfaceChanged(chosen);
+  }
+
+  Future<void> _pickLanguage(BuildContext context) async {
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('languageDialog'),
+        title: Text(_t('language')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final code in supportedLanguageCodes)
+                RadioListTile<String>(
+                  title: Text(languageDisplayNames[code] ?? code),
+                  value: code,
+                  groupValue: languageCode,
+                  onChanged: (value) => Navigator.of(context).pop(value),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chosen != null) onLanguageChanged(chosen);
+  }
+
+  Future<void> _pickCalendarType(BuildContext context) async {
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('calendarTypeDialog'),
+        title: Text(_t('calendarType')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final value in allCalendarTypes)
+              RadioListTile<String>(
+                title: Text(_t(calendarTypeLabelKey(value))),
+                value: value,
+                groupValue: calendarType,
+                onChanged: (value) => Navigator.of(context).pop(value),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null) onCalendarTypeChanged(chosen);
+  }
+
+  Widget _sectionDivider(BuildContext context, String labelKey) {
+    return Row(
+      children: [
+        Expanded(child: Divider(color: Theme.of(context).colorScheme.primary)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            _t(labelKey),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        Expanded(child: Divider(color: Theme.of(context).colorScheme.primary)),
+      ],
+    );
+  }
+
+  void _showMessage(BuildContext context, String key) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_t(key))),
+    );
+  }
+
+  /// "Alerta de fases da Lua": o usuário marca quais das principais
+  /// fases (até o Urjoon Al-Qadeem, com a conjunção) quer receber
+  /// como notificação. Ativar uma fase pede a permissão de
+  /// notificações; a escolha fica salva e entra no backup.
+  Future<void> _pickPhaseAlerts(BuildContext context) async {
+    final selected = Set<String>.of(phaseAlerts);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          key: const Key('phaseAlertsDialog'),
+          title: Text(_t('phaseAlerts')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final phaseKey in allMoonPhaseAlertKeys)
+                  CheckboxListTile(
+                    key: Key('phaseAlert-$phaseKey'),
+                    title: Text(_t(phaseKey)),
+                    value: selected.contains(phaseKey),
+                    onChanged: (value) async {
+                      if (value == null) return;
+                      setDialogState(() {
+                        if (value) {
+                          selected.add(phaseKey);
+                        } else {
+                          selected.remove(phaseKey);
+                        }
+                      });
+                      final granted = await onPhaseAlertsChanged
+                              ?.call(Set<String>.of(selected)) ??
+                          true;
+                      if (!granted && value && context.mounted) {
+                        _showMessage(context, 'notificationPermissionDenied');
+                      }
+                    },
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(_t('close')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// "Criar meu lembrete": data, hora e texto livre. Ao salvar, o
+  /// app pede acesso às notificações e agenda o lembrete; ele fica
+  /// salvo e entra no backup do usuário.
+  Future<void> _createReminder(BuildContext context) async {
+    final reminder = await showDialog<UserReminder>(
+      context: context,
+      builder: (context) => _CreateReminderDialog(languageCode: languageCode),
+    );
+    if (reminder == null || !context.mounted) return;
+    final granted = await onReminderCreated?.call(reminder) ?? true;
+    if (!context.mounted) return;
+    _showMessage(
+      context,
+      granted ? 'reminderCreated' : 'notificationPermissionDenied',
+    );
+  }
+
+  String _reminderDateTimeLabel(UserReminder reminder) =>
+      DateFormat.yMd(languageCode).add_jm().format(reminder.dateTime);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(_t('settings'))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          // Divisor "Interface" e as opções abaixo dele.
+          _sectionDivider(context, 'interface'),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              key: const Key('selectInterfaceTile'),
+              leading: const Icon(Icons.palette),
+              title: Text(_t('selectInterface')),
+              subtitle: Text(_t(interfaceThemeLabelKey(interfaceStyle))),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _pickInterface(context),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              key: const Key('languageTile'),
+              leading: const Icon(Icons.language),
+              title: Text(_t('language')),
+              subtitle:
+                  Text(languageDisplayNames[languageCode] ?? languageCode),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _pickLanguage(context),
+            ),
+          ),
+          // Opção \"Fonte\" (Allyson, 2026-12-11): mesmo formato das
+          // demais (cartão + ListTile), com ícone \"Aa\", título \"Fonte\"
+          // e subtítulo \"tamanho\", e uma barra deslizante logo abaixo
+          // para ajustar o tamanho da fonte do app, de 12 até o limite
+          // de 18. O valor fica salvo e muda a fonte do app inteiro.
+          Card(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  key: const Key('fontTile'),
+                  leading: Text(
+                    'Aa',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  title: Text(_t('font')),
+                  subtitle: Text(_t('fontSize')),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Slider(
+                          key: const Key('fontSizeSlider'),
+                          value: fontSize,
+                          min: kFontSizeMin,
+                          max: kFontSizeMax,
+                          divisions: 6,
+                          label: fontSize.round().toString(),
+                          onChanged: onFontSizeChanged,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 28,
+                        child: Text(
+                          fontSize.round().toString(),
+                          textAlign: TextAlign.end,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Opção "Calendário" (Allyson, 2026-12-11): abaixo de Fonte,
+          // mesmo formato das demais (cartão + ListTile), com ícone de
+          // miniatura de calendário, título "Calendário" e subtítulo
+          // "Tipo". Ao tocar, abre as opções Gregoriano, Hijrah e
+          // Persa; a escolha muda as datas mostradas no Calendário
+          // para o sistema escolhido e fica salva.
+          Card(
+            child: ListTile(
+              key: const Key('calendarTypeTile'),
+              leading: const Icon(Icons.calendar_month),
+              title: Text(_t('calendarType')),
+              subtitle: Text(_t('type')),
+              trailing: Text(
+                _t(calendarTypeLabelKey(calendarType)),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+              ),
+              onTap: () => _pickCalendarType(context),
+            ),
+          ),
+          const SizedBox(height: 24),
+          // Divisor "Lembrete" (Allyson, 2026-12-11): entre Interface
+          // e Backup. "Alerta de fases da Lua" deixa o usuário
+          // escolher as principais fases (até o Urjoon Al-Qadeem)
+          // para receber notificação; "Criar meu lembrete" deixa
+          // escolher data e hora e escrever o que quiser, pedindo
+          // acesso às notificações. Os dois ficam salvos e entram
+          // no backup do usuário.
+          _sectionDivider(context, 'reminder'),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              key: const Key('phaseAlertsTile'),
+              leading: const Icon(Icons.notifications_active),
+              title: Text(_t('phaseAlerts')),
+              subtitle: Text(_t('chooseMoonPhases')),
+              trailing: phaseAlerts.isEmpty
+                  ? const Icon(Icons.chevron_right)
+                  : Text(
+                      '${phaseAlerts.length}',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                    ),
+              onTap: () => _pickPhaseAlerts(context),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              key: const Key('createReminderTile'),
+              leading: const Icon(Icons.alarm_add),
+              title: Text(_t('createReminder')),
+              subtitle: Text(_t('createReminderSubtitle')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _createReminder(context),
+            ),
+          ),
+          for (final reminder in [
+            ...reminders
+          ]..sort((a, b) => a.dateTime.compareTo(b.dateTime)))
+            Card(
+              child: ListTile(
+                key: Key('reminderTile-${reminder.id}'),
+                leading: const Icon(Icons.alarm),
+                title: Text(reminder.text),
+                subtitle: Text(_reminderDateTimeLabel(reminder)),
+                trailing: IconButton(
+                  key: Key('deleteReminder-${reminder.id}'),
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: _t('deleteReminder'),
+                  onPressed: () => onReminderDeleted?.call(reminder),
+                ),
+              ),
+            ),
+          const SizedBox(height: 24),
+          // Divisor "Backup" (Allyson, 2026-12-11): guarda as
+          // configurações da interface, os lembretes e as fotos do
+          // calendário, cada foto atrelada ao seu dia, para restaurar
+          // tudo na importação. Importar usa o ícone de seta para
+          // baixo entrando na bandeja; exportar, o de seta para cima
+          // saindo da caixa.
+          _sectionDivider(context, 'backup'),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              key: const Key('importBackupTile'),
+              leading: const Icon(Icons.download),
+              title: Text(_t('importBackup')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: onImportBackup,
+            ),
+          ),
+          Card(
+            child: ListTile(
+              key: const Key('exportBackupTile'),
+              leading: const Icon(Icons.upload),
+              title: Text(_t('exportBackup')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: onExportBackup,
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            _t('location'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.place),
+              title: Text(_locationLabel()),
+              subtitle: Text(_t('chooseLocation')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _pickLocation(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Diálogo de "Criar meu lembrete": campo de texto livre, escolha de
+/// data e de hora. Devolve o lembrete criado, ou null se cancelar.
+class _CreateReminderDialog extends StatefulWidget {
+  final String languageCode;
+
+  const _CreateReminderDialog({required this.languageCode});
+
+  @override
+  State<_CreateReminderDialog> createState() => _CreateReminderDialogState();
+}
+
+class _CreateReminderDialogState extends State<_CreateReminderDialog> {
+  final TextEditingController _textController = TextEditingController();
+  late DateTime _selected;
+  String? _errorKey;
+
+  String _t(String key) => t(key, widget.languageCode);
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _selected =
+        DateTime(now.year, now.month, now.day, now.hour + 1, now.minute);
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selected,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 10, now.month, now.day),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selected = DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        _selected.hour,
+        _selected.minute,
+      );
+      _errorKey = null;
+    });
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_selected),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selected = DateTime(
+        _selected.year,
+        _selected.month,
+        _selected.day,
+        picked.hour,
+        picked.minute,
+      );
+      _errorKey = null;
+    });
+  }
+
+  void _save() {
+    final text = _textController.text.trim();
+    if (text.isEmpty) {
+      setState(() => _errorKey = 'reminderTextRequired');
+      return;
+    }
+    if (!_selected.isAfter(DateTime.now())) {
+      setState(() => _errorKey = 'reminderFutureRequired');
+      return;
+    }
+    Navigator.of(context).pop(
+      UserReminder(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        dateTime: _selected,
+        text: text,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      key: const Key('createReminderDialog'),
+      title: Text(_t('createReminder')),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const Key('reminderTextField'),
+              controller: _textController,
+              decoration: InputDecoration(
+                labelText: _t('reminderText'),
+                hintText: _t('reminderTextHint'),
+              ),
+              minLines: 1,
+              maxLines: 3,
+              textInputAction: TextInputAction.done,
+            ),
+            ListTile(
+              key: const Key('reminderDateButton'),
+              leading: const Icon(Icons.calendar_month),
+              title: Text(_t('chooseDate')),
+              subtitle: Text(
+                DateFormat.yMd(widget.languageCode).format(_selected),
+              ),
+              onTap: _pickDate,
+            ),
+            ListTile(
+              key: const Key('reminderTimeButton'),
+              leading: const Icon(Icons.schedule),
+              title: Text(_t('chooseTime')),
+              subtitle: Text(
+                DateFormat.jm(widget.languageCode).format(_selected),
+              ),
+              onTap: _pickTime,
+            ),
+            if (_errorKey != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _t(_errorKey!),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(_t('cancel')),
+        ),
+        TextButton(
+          key: const Key('saveReminderButton'),
+          onPressed: _save,
+          child: Text(_t('saveReminder')),
+        ),
+      ],
+    );
+  }
+}

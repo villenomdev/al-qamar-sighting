@@ -1,0 +1,197 @@
+country_code,country_en,country_pt,cities
+AD,Andorra,Andorra,15
+AE,United Arab Emirates,Emirados Árabes Unidos,100
+AF,Afghanistan,Afghanistan,100
+AG,Antigua and Barbuda,Antígua e Barbuda,20
+AL,Albania,Albânia,100
+AM,Armenia,Armênia,100
+AO,Angola,Angola,100
+AR,Argentina,Argentina,100
+AT,Austria,Áustria,100
+AU,Australia,Austrália,100
+AZ,Azerbaijan,Azerbaijão,100
+BA,Bosnia and Herzegovina,Bósnia e Herzegovina,100
+BB,Barbados,Barbados,13
+BD,Bangladesh,Bangladesh,100
+BE,Belgium,Bélgica,100
+BF,Burkina Faso,Burquina Faso,100
+BG,Bulgaria,Bulgária,100
+BH,Bahrain,Bahrein,12
+BI,Burundi,Burundi,31
+BJ,Benin,Benin,86
+BN,Brunei,Brunei,46
+BO,Bolivia,Bolívia,100
+BR,Brazil,Brasil,100
+BS,Bahamas,Bahamas,36
+BT,Bhutan,Butão,30
+BW,Botswana,Botsuana,100
+BY,Belarus,Bielorrússia,100
+BZ,Belize,Belize,79
+CA,Canada,Canadá,100
+CD,DR Congo,RD Congo,100
+CF,Central African Republic,República Centro-Africana,51
+CG,Congo,Congo,59
+CH,Switzerland,Suíça,100
+CI,Ivory Coast,Costa do Marfim,100
+CL,Chile,Chile,100
+CM,Cameroon,Camarões,100
+CN,China,China,100
+CO,Colombia,Colômbia,100
+CR,Costa Rica,Costa Rica,100
+CU,Cuba,Cuba,100
+CV,Cabo Verde,Cabo Verde,100
+CY,Cyprus,Chipre,100
+CZ,Czechia,Tchéquia,100
+DE,Germany,Alemanha,100
+DJ,Djibouti,Djibuti,26
+DK,Denmark,Dinamarca,100
+DM,Dominica,Dominica,17
+DO,Dominican Republic,República Dominicana,100
+DZ,Algeria,Argélia,100
+EC,Ecuador,Equador,100
+EE,Estonia,Estônia,100
+EG,Egypt,Egito,100
+ER,Eritrea,Eritreia,18
+ES,Spain,Espanha,100
+ET,Ethiopia,Etiópia,100
+FI,Finland,Finlândia,100
+FJ,Fiji,Fiji,14
+FM,Micronesia,Micronésia,51
+FR,France,França,100
+GA,Gabon,Gabon,50
+GB,United Kingdom,Reino Unido,100
+GD,Grenada,Granada,8
+GE,Georgia,Geórgia,100
+GH,Ghana,Gana,100
+GM,Gambia,Gambia,100
+GN,Guinea,Guiné,83
+GQ,Equatorial Guinea,Guiné Equatorial,26
+GR,Greece,Grécia,100
+GT,Guatemala,Guatemala,100
+GW,Guinea-Bissau,Guiné-Bissau,48
+GY,Guyana,Guiana,21
+HN,Honduras,Honduras,100
+HR,Croatia,Croácia,100
+HT,Haiti,Haiti,100
+HU,Hungary,Hungria,100
+ID,Indonesia,Indonésia,100
+IE,Ireland,Irlanda,100
+IL,Israel,Israel,100
+IN,India,Índia,100
+IQ,Iraq,Iraque,100
+IR,Iran,Irã,100
+IS,Iceland,Islândia,33
+IT,Italy,Itália,100
+JM,Jamaica,Jamaica,100
+JO,Jordan,Jordânia,100
+JP,Japan,Japão,100
+KE,Kenya,Quênia,100
+KG,Kyrgyzstan,Quirguistão,100
+KH,Cambodia,Camboja,100
+KI,Kiribati,Quiribati,19
+KM,Comoros,Comores,93
+KN,Saint Kitts and Nevis,São Cristóvão e Névis,16
+KP,North Korea,Coreia do Norte,100
+KR,South Korea,Coreia do Sul,100
+KW,Kuwait,Kuwait,27
+KZ,Kazakhstan,Cazaquistão,100
+LA,Laos,Laos,93
+LB,Lebanon,Líbano,49
+LC,Saint Lucia,Santa Lúcia,35
+LI,Liechtenstein,Liechtenstein,13
+LK,Sri Lanka,Sri Lanka,89
+LR,Liberia,Libéria,26
+LS,Lesotho,Lesoto,47
+LT,Lithuania,Lituânia,100
+LU,Luxembourg,Luxemburgo,100
+LV,Latvia,Letônia,100
+LY,Libya,Líbia,100
+MA,Morocco,Marrocos,100
+MC,Monaco,Mônaco,12
+MD,Moldova,Moldávia,100
+ME,Montenegro,Montenegro,41
+MG,Madagascar,Madagáscar,100
+MH,Marshall Islands,Ilhas Marshall,26
+MK,North Macedonia,Macedônia do Norte,100
+ML,Mali,Mali,94
+MM,Myanmar,Mianmar,100
+MN,Mongolia,Mongólia,100
+MR,Mauritania,Mauritânia,84
+MT,Malta,Malta,69
+MU,Mauritius,Maurício,100
+MV,Maldives,Maldives,29
+MW,Malawi,Malaui,39
+MX,Mexico,México,100
+MY,Malaysia,Malásia,100
+MZ,Mozambique,Moçambique,93
+NA,Namibia,Namíbia,80
+NE,Niger,Níger,73
+NG,Nigeria,Nigéria,100
+NI,Nicaragua,Nicarágua,100
+NL,Netherlands,Países Baixos,100
+NO,Norway,Noruega,100
+NP,Nepal,Nepal,72
+NR,Nauru,Nauru,9
+NZ,New Zealand,Nova Zelândia,100
+OM,Oman,Omã,45
+PA,Panama,Panamá,100
+PE,Peru,Peru,100
+PG,Papua New Guinea,Papua-Nova Guiné,52
+PH,Philippines,Filipinas,100
+PK,Pakistan,Pakistan,100
+PL,Poland,Polônia,100
+PS,Palestine,Palestina,100
+PT,Portugal,Portugal,100
+PW,Palau,Palau,22
+PY,Paraguay,Paraguai,100
+QA,Qatar,Catar,41
+RO,Romania,Romênia,100
+RS,Serbia,Sérvia,100
+RU,Russia,Rússia,100
+RW,Rwanda,Ruanda,51
+SA,Saudi Arabia,Arábia Saudita,100
+SB,Solomon Islands,Ilhas Salomão,22
+SC,Seychelles,Seicheles,24
+SD,Sudan,Sudão,100
+SE,Sweden,Suécia,100
+SG,Singapore,Singapura,100
+SI,Slovenia,Eslovênia,100
+SK,Slovakia,Eslováquia,100
+SL,Sierra Leone,Serra Leoa,85
+SM,San Marino,San Marino,13
+SN,Senegal,Senegal,100
+SO,Somalia,Somália,75
+SR,Suriname,Suriname,30
+SS,South Sudan,Sudão do Sul,23
+ST,Sao Tome and Principe,São Tomé e Príncipe,25
+SV,El Salvador,El Salvador,100
+SY,Syria,Síria,100
+SZ,Eswatini,Essuatíni,24
+TD,Chad,Chade,70
+TG,Togo,Togo,35
+TH,Thailand,Tailândia,100
+TJ,Tajikistan,Tadjiquistão,99
+TL,Timor-Leste,Timor-Leste,31
+TM,Turkmenistan,Turcomenistão,100
+TN,Tunisia,Tunísia,100
+TO,Tonga,Tonga,23
+TR,Turkey,Turquia,100
+TT,Trinidad and Tobago,Trindade e Tobago,26
+TV,Tuvalu,Tuvalu,9
+TW,Taiwan,Taiwan,88
+TZ,Tanzania,Tanzânia,100
+UA,Ukraine,Ucrânia,100
+UG,Uganda,Uganda,100
+US,United States,Estados Unidos,100
+UY,Uruguay,Uruguai,100
+UZ,Uzbekistan,Uzbequistão,100
+VA,Vatican City,Cidade do Vaticano,1
+VC,Saint Vincent and the Grenadines,São Vicente e Granadinas,19
+VE,Venezuela,Venezuela,100
+VN,Vietnam,Vietnã,100
+VU,Vanuatu,Vanuatu,12
+WS,Samoa,Samoa,31
+YE,Yemen,Iêmen,100
+ZA,South Africa,África do Sul,100
+ZM,Zambia,Zâmbia,97
+ZW,Zimbabwe,Zimbábue,68
