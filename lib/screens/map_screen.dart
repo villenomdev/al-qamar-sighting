@@ -34,13 +34,12 @@
 // cortar o Ártico nem nenhuma latitude — o mapa só é comprimido
 // verticalmente para caber num quadro mais baixo.
 
-import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:file_picker/file_picker.dart';
 import '../data/world_borders.dart';
 import '../l10n/date_format.dart';
 import '../l10n/strings.dart';
@@ -137,6 +136,12 @@ class _MapScreenState extends State<MapScreen> {
     _generate();
   }
 
+  /// "Baixar mapa" (Allyson, 2026-12-11): abre o diálogo do
+  /// sistema para o usuário escolher onde salvar a imagem
+  /// (file_picker saveFile com os bytes do PNG, via SAF no
+  /// Android), em vez de salvar em silêncio na pasta privada do
+  /// app e mostrar o caminho cru. Cancelar não mostra nada;
+  /// salvar mostra só a confirmação curta, sem caminho.
   Future<void> _downloadMap() async {
     if (_zones == null) return;
     try {
@@ -146,18 +151,17 @@ class _MapScreenState extends State<MapScreen> {
       final image = await boundary.toImage(pixelRatio: 2.0);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) return;
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File(
-        '${dir.path}/al-qamar-visibility-map-$_year-$_month.png',
+      final savedPath = await FilePicker.platform.saveFile(
+        dialogTitle: _t('downloadMap'),
+        fileName: 'al-qamar-visibility-map-$_year-$_month.png',
+        type: FileType.custom,
+        allowedExtensions: ['png'],
+        bytes: byteData.buffer.asUint8List(),
       );
-      await file.writeAsBytes(byteData.buffer.asUint8List());
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${_t('mapDownloaded')} ${file.path}'),
-          ),
-        );
-      }
+      if (savedPath == null || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_t('mapDownloaded'))),
+      );
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -167,14 +171,82 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
+  /// Rótulo do formulário do mapa, como na web: 14,28px na cor
+  /// apagada do tema.
+  Widget _formLabel(BuildContext context, String text) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 14.28,
+        height: 20.4 / 14.28,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+
+  BoxDecoration _boxedDecorationBox(BuildContext context) {
+    final theme = Theme.of(context);
+    return BoxDecoration(
+      color: theme.scaffoldBackgroundColor,
+      border: Border.all(color: theme.dividerColor),
+      borderRadius: BorderRadius.circular(8),
+    );
+  }
+
+  InputDecoration _boxedDecoration(BuildContext context) {
+    final theme = Theme.of(context);
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: theme.dividerColor),
+    );
+    return InputDecoration(
+      isDense: true,
+      filled: true,
+      fillColor: theme.scaffoldBackgroundColor,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      border: border,
+      enabledBorder: border,
+      focusedBorder: border,
+    );
+  }
+
+  /// Campo de escolha em caixa, como na web: fundo escuro, borda
+  /// dourada fina, raio 8, texto de 16px e seta pequena.
+  Widget _boxedDropdown<T>(
+    BuildContext context, {
+    required T value,
+    required List<DropdownMenuItem<T>> items,
+    required ValueChanged<T?> onChanged,
+  }) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: _boxedDecorationBox(context),
+      child: DropdownButton<T>(
+        value: value,
+        isExpanded: true,
+        isDense: true,
+        underline: const SizedBox.shrink(),
+        icon: Icon(Icons.keyboard_arrow_down,
+            size: 18, color: theme.colorScheme.onSurfaceVariant),
+        style: TextStyle(
+          fontSize: 16,
+          height: 1.5,
+          color: theme.colorScheme.onSurface,
+        ),
+        dropdownColor: theme.scaffoldBackgroundColor,
+        items: items,
+        onChanged: onChanged,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final title = _t('visibilityMapTitle')
         .replaceAll('{month}', _t(hijriMonthKeys[_month - 1]))
         .replaceAll('{year}', '$_year');
     final eveningFormat = DateFormat.yMMMMEEEEd(widget.languageCode);
-    final conjunctionFormat =
-        DateFormat('EEEE, dd-MM-yyyy HH:mm', widget.languageCode);
 
     final theme = Theme.of(context);
     return Scaffold(
@@ -207,16 +279,26 @@ class _MapScreenState extends State<MapScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Título e subtítulo idênticos aos da web
+                    // (Allyson, 2026-12-11).
                     Text(
-                      _t('sightingMap'),
-                      style: theme.textTheme.headlineSmall
-                          ?.copyWith(fontSize: 24.48),
+                      _t('visTitle'),
+                      style: TextStyle(
+                        fontFamily: 'serif',
+                        fontSize: 24.48,
+                        height: 32.64 / 24.48,
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.tertiary,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _t('odehNote'),
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      _t('visIntro'),
+                      style: TextStyle(
+                        fontSize: 14.28,
+                        height: 20.4 / 14.28,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -232,73 +314,64 @@ class _MapScreenState extends State<MapScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Card(
+                        margin: EdgeInsets.zero,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 20, vertical: 16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                _t('islamicMonth'),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant),
-                              ),
-                              // Mês e ano em duas linhas: numa tela de celular
-                              // (390 px) os dois não cabem lado a lado com o
-                              // campo do ano e o "Hijri." sem cortar nada.
-                              DropdownButton<int>(
-                                value: _month,
-                                isExpanded: true,
-                                items: List.generate(
-                                  12,
-                                  (i) => DropdownMenuItem(
-                                    value: i + 1,
-                                    child: Text(_t(hijriMonthKeys[i])),
-                                  ),
-                                ),
-                                onChanged: (value) {
-                                  if (value != null) {
-                                    setState(() => _month = value);
-                                  }
-                                },
-                              ),
-                              const SizedBox(height: 8),
-                              // Linha do ano com Wrap: o rótulo "Year (Hijri)"
-                              // é largo em alguns idiomas e com fonte grande;
-                              // o "Hijri." desce para a segunda linha em vez
-                              // de estourar para fora do cartão.
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
+                              // Formulário idêntico ao da web
+                              // (Allyson, 2026-12-11): rótulos com
+                              // dois-pontos, campos em caixa com
+                              // fundo escuro e borda dourada.
+                              _formLabel(context, '${_t('islamicMonth')}:'),
+                              const SizedBox(height: 4),
+                              Row(
                                 children: [
-                                  Text(_t('hijriYear')),
+                                  Expanded(
+                                    child: _boxedDropdown<int>(
+                                      context,
+                                      value: _month,
+                                      items: List.generate(
+                                        12,
+                                        (i) => DropdownMenuItem(
+                                          value: i + 1,
+                                          child: Text(_t(hijriMonthKeys[i])),
+                                        ),
+                                      ),
+                                      onChanged: (value) {
+                                        if (value != null) {
+                                          setState(() => _month = value);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _formLabel(context, '${_t('yearLabel')}:'),
+                                  const SizedBox(width: 8),
                                   SizedBox(
-                                    width: 64,
+                                    width: 96,
                                     child: TextField(
                                       controller: _yearController,
                                       keyboardType: TextInputType.number,
-                                      decoration: const InputDecoration(
-                                        border: OutlineInputBorder(),
-                                        contentPadding: EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 8,
-                                        ),
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        color: theme.colorScheme.onSurface,
                                       ),
+                                      decoration: _boxedDecoration(context),
                                     ),
                                   ),
-                                  const Text('Hijri.'),
+                                  const SizedBox(width: 8),
+                                  _formLabel(context, _t('hijriWord')),
                                 ],
                               ),
                               const SizedBox(height: 12),
-                              Text(
-                                _t('moonSightingOn'),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant),
-                              ),
-                              DropdownButton<int>(
+                              _formLabel(context, '${_t('sightingOn')}:'),
+                              const SizedBox(height: 4),
+                              _boxedDropdown<int>(
+                                context,
                                 value: _sightingDay,
-                                isExpanded: true,
                                 items: [
                                   DropdownMenuItem(
                                     value: 0,
@@ -308,6 +381,10 @@ class _MapScreenState extends State<MapScreen> {
                                     value: 1,
                                     child: Text(_t('dayAfterConjunction')),
                                   ),
+                                  DropdownMenuItem(
+                                    value: 2,
+                                    child: Text(_t('twoDaysAfterConjunction')),
+                                  ),
                                 ],
                                 onChanged: (value) {
                                   if (value != null) {
@@ -315,79 +392,79 @@ class _MapScreenState extends State<MapScreen> {
                                   }
                                 },
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 12),
+                              _formLabel(context, '${_t('criterion')}:'),
+                              const SizedBox(height: 4),
+                              // Só informativo, sem seta, como na web.
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 8),
+                                decoration: _boxedDecorationBox(context),
+                                child: Text(
+                                  _t('criterionOdeh'),
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    height: 1.5,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
                               Row(
                                 children: [
-                                  Text(
-                                    '${_t('criterion')}: ',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant),
-                                  ),
-                                  // Só informativo: não há outro critério
-                                  // para escolher, então é texto fixo, sem
-                                  // seta de dropdown. A altura de 48 px é a
-                                  // mesma do antigo DropdownButton, para a
-                                  // linha não encolher.
                                   Flexible(
-                                    child: SizedBox(
-                                      height: 48,
-                                      child: Align(
-                                        alignment:
-                                            AlignmentDirectional.centerStart,
-                                        child: Text(
-                                          'Odeh, 2006',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleMedium,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: ElevatedButton(
+                                        onPressed:
+                                            _generating ? null : _createMap,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor:
+                                              theme.colorScheme.primary,
+                                          foregroundColor:
+                                              theme.colorScheme.onPrimary,
+                                          shape: const StadiumBorder(),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 24, vertical: 10),
+                                          textStyle: const TextStyle(
+                                              fontFamily: 'serif',
+                                              fontSize: 18.36,
+                                              height: 28.56 / 18.36,
+                                              fontWeight: FontWeight.bold),
                                         ),
+                                        child: Text(_generating
+                                            ? _t('computing')
+                                            : _t('createMap')),
                                       ),
                                     ),
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              // Os botões quebram para a segunda linha numa
-                              // tela estreita (ou com fonte grande), em vez
-                              // de estourar para fora do cartão.
-                              Wrap(
-                                spacing: 12,
-                                runSpacing: 12,
-                                children: [
-                                  ElevatedButton(
-                                    onPressed: _generating ? null : _createMap,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor:
-                                          theme.colorScheme.primary,
-                                      foregroundColor:
-                                          theme.colorScheme.onPrimary,
-                                      shape: const StadiumBorder(),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 20, vertical: 12),
-                                      textStyle: const TextStyle(
-                                          fontFamily: 'serif',
-                                          fontSize: 18.36,
-                                          fontWeight: FontWeight.bold),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: OutlinedButton(
+                                        onPressed:
+                                            _generating ? null : _currentMonth,
+                                        style: OutlinedButton.styleFrom(
+                                          shape: const StadiumBorder(),
+                                          side: BorderSide(
+                                              color: theme.colorScheme.primary),
+                                          foregroundColor:
+                                              theme.colorScheme.tertiary,
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 20, vertical: 10),
+                                          textStyle: const TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.normal),
+                                        ),
+                                        child: Text(_t('currentMonth')),
+                                      ),
                                     ),
-                                    child: Text(_t('createMap')),
-                                  ),
-                                  OutlinedButton(
-                                    onPressed:
-                                        _generating ? null : _currentMonth,
-                                    style: OutlinedButton.styleFrom(
-                                      shape: const StadiumBorder(),
-                                      side: BorderSide(
-                                          color: theme.colorScheme.outline),
-                                      foregroundColor:
-                                          theme.colorScheme.tertiary,
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 20, vertical: 12),
-                                      textStyle: const TextStyle(
-                                          fontFamily: 'serif',
-                                          fontSize: 18.36,
-                                          fontWeight: FontWeight.bold),
-                                    ),
-                                    child: Text(_t('currentMonth')),
                                   ),
                                 ],
                               ),
@@ -423,17 +500,14 @@ class _MapScreenState extends State<MapScreen> {
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 4),
+                            // Só a data, centrada (Allyson,
+                            // 2026-12-11): sem "Na noite de:" e sem
+                            // a linha da conjunção.
                             Text(
-                              '${_t('inTheEvening')}: '
-                              '${lowercaseDeInMonthYear(eveningFormat.format(_eveningDate!), widget.languageCode)}',
+                              lowercaseDeInMonthYear(
+                                  eveningFormat.format(_eveningDate!),
+                                  widget.languageCode),
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant),
-                              textAlign: TextAlign.center,
-                            ),
-                            Text(
-                              '${_t('conjunctionLabel')}: '
-                              '${conjunctionFormat.format(_conjunctionUtc!)} UTC',
-                              style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant),
                               textAlign: TextAlign.center,
                             ),

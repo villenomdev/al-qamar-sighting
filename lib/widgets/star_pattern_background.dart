@@ -23,11 +23,21 @@ class StarPatternBackground extends StatelessWidget {
     final theme = Theme.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(color: theme.scaffoldBackgroundColor),
-      child: CustomPaint(
-        painter: _StarPatternPainter(
-          lineColor: theme.colorScheme.primary.withOpacity(0.055),
-        ),
-        child: child,
+      child: Stack(
+        children: [
+          // Camada própria: o padrão é pintado uma vez e a rolagem
+          // do conteúdo não o repinta (fluidez, Allyson, 2026-12-11).
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _StarPatternPainter(
+                  lineColor: theme.colorScheme.primary.withOpacity(0.055),
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
       ),
     );
   }

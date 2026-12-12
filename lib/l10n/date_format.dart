@@ -33,3 +33,17 @@ String monthYearLabel(DateTime date, String languageCode) {
   }
   return formatted[0].toUpperCase() + formatted.substring(1);
 }
+
+/// Data completa do topo do Início, como na web: em português e
+/// espanhol com os dois "de" ("sexta-feira, 11 de dezembro de
+/// 2026", "viernes, 11 de diciembre de 2026"); nos demais
+/// idiomas, o formato longo do intl para o locale.
+String fullDateLabel(DateTime date, String languageCode) {
+  if (_isPortugueseOrSpanish(languageCode)) {
+    return lowercaseDeInMonthYear(
+      DateFormat("EEEE, d 'de' MMMM 'de' yyyy", languageCode).format(date),
+      languageCode,
+    );
+  }
+  return DateFormat.yMMMMEEEEd(languageCode).format(date);
+}

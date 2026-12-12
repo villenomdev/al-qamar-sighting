@@ -1,7 +1,7 @@
 name: al_qamar_sighting
 description: "Al-Qamar Sighting — app para catalogar visualizações da Lua (hilal)."
 publish_to: 'none'
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -31,6 +31,7 @@ flutter:
 
   assets:
     - assets/images/calligraphy_header.png
+    - assets/images/moon_texture.jpg
 
 dependency_overrides:
   geolocator_android: 4.5.5

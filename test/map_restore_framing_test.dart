@@ -15,7 +15,11 @@ import 'package:al_qamar_sighting/models/location.dart';
 import 'package:al_qamar_sighting/screens/map_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 Widget _testApp() => const MaterialApp(
       locale: Locale('en'),
@@ -88,6 +92,30 @@ Future<void> _tapControl(WidgetTester tester, String tooltip) async {
   await tester.pump();
 }
 
+
+/// FilePicker falso: registra o diálogo de salvar (nome e bytes)
+/// sem abrir diálogo de verdade.
+class _FakeFilePicker extends FilePicker {
+  String? savedFileName;
+  Uint8List? savedBytes;
+  String? result = '/escolhido/pelo/usuario/mapa.png';
+
+  @override
+  Future<String?> saveFile({
+    String? dialogTitle,
+    String? fileName,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Uint8List? bytes,
+    bool lockParentWindow = false,
+  }) async {
+    savedFileName = fileName;
+    savedBytes = bytes;
+    return result;
+  }
+}
+
 void main() {
   testWidgets('map keeps its natural 2:1 proportion', (tester) async {
     _phoneViewport(tester);
@@ -156,7 +184,111 @@ void main() {
     expect(find.byType(DropdownButton<String>), findsNothing,
         reason: 'the criterion must not be a dropdown');
     // Only the month and sighting-day dropdowns keep their arrows.
-    expect(find.byIcon(Icons.arrow_drop_down), findsNWidgets(2),
+    expect(find.byIcon(Icons.keyboard_arrow_down), findsNWidgets(2),
         reason: 'only the month and sighting-day fields are dropdowns');
+  });
+
+  testWidgets('map form matches the web texts and layout in Portuguese',
+      (tester) async {
+    // Allyson, 2026-12-11: copiar a formatação exata da web,
+    // inclusive os subtítulos.
+    _phoneViewport(tester);
+    await initializeDateFormatting('pt');
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MapScreen(
+          languageCode: 'pt',
+          location: AppLocation.defaultLocation,
+        ),
+      ),
+    );
+    await tester.pump();
+    // Espera o mapa gerar: durante o cálculo o botão diz
+    // "Calculando…", como na web.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 5)),
+    );
+    await tester.pump();
+    for (final text in [
+      'Mapa de visibilidade do crescente',
+      'Escolha o mês islâmico, o ano hijri e a noite da observação '
+          'para gerar o mapa mundial de visibilidade do hilal.',
+      'Mês do calendário islâmico:',
+      'Ano:',
+      'Hijri',
+      'Observação da Lua em:',
+      'Dia da conjunção',
+      'Critério:',
+      'Odeh, 2006',
+      'Criar mapa',
+      'Mês atual',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: 'missing: $text');
+    }
+    expect(find.text('Criar mapa!'), findsNothing);
+    expect(find.text('Mapa de visualização'), findsNothing);
+    // Botões lado a lado, como na web.
+    final create = tester.getRect(find.text('Criar mapa'));
+    final current = tester.getRect(find.text('Mês atual'));
+    expect((create.center.dy - current.center.dy).abs(), lessThan(4),
+        reason: 'buttons must sit side by side');
+    expect(current.left, greaterThan(create.right));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('result header shows only the centered date; download '
+      'opens the save dialog', (tester) async {
+    // Allyson, 2026-12-11: remover "Na noite de:" e a linha da
+    // conjunção, deixando só a data centrada; "Baixar mapa" deixa
+    // o usuário escolher onde salvar.
+    _phoneViewport(tester);
+    await initializeDateFormatting('pt');
+    final fake = _FakeFilePicker();
+    FilePicker.platform = fake;
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MapScreen(
+          languageCode: 'pt',
+          location: AppLocation.defaultLocation,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 5)),
+    );
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      find.textContaining('para Rajab 1448 AH'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Na noite de'), findsNothing);
+    expect(find.textContaining('UTC'), findsNothing,
+        reason: 'the conjunction line must be gone');
+    final date = find.textContaining('de dezembro de 2026');
+    expect(date, findsWidgets);
+    expect(tester.widget<Text>(date.first).textAlign, TextAlign.center);
+
+    await tester.scrollUntilVisible(
+      find.text('Baixar mapa'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Baixar mapa'));
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 1)),
+    );
+    await tester.pump();
+    expect(fake.savedFileName, 'al-qamar-visibility-map-1448-7.png');
+    expect(fake.savedBytes, isNotNull);
+    // Assinatura PNG.
+    expect(fake.savedBytes!.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47]);
+    expect(find.textContaining('/data/user'), findsNothing,
+        reason: 'no raw private path in the confirmation');
+    expect(tester.takeException(), isNull);
   });
 }

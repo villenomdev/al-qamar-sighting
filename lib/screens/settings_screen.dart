@@ -32,7 +32,8 @@ class SettingsScreen extends StatelessWidget {
   final VoidCallback onExportBackup;
 
   /// Alertas de fases da Lua escolhidos e lembretes do usuário
-  /// (seção "Lembrete", entre Interface e Backup). Os callbacks
+  /// (seção "Lembrete", entre Interface e Localização; a ordem das
+  /// seções é Interface, Lembrete, Localização e Backup). Os callbacks
   /// devolvem se a permissão de notificações foi concedida.
   final Set<String> phaseAlerts;
   final Future<bool> Function(Set<String>)? onPhaseAlertsChanged;
@@ -448,6 +449,22 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                   const SizedBox(height: 32),
+                  Text(
+                    _t('location'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.place_outlined, size: 19),
+                      title: Text(_locationLabel()),
+                      subtitle: Text(_t('chooseLocation')),
+                      trailing: Icon(Icons.keyboard_arrow_down,
+                          size: 18, color: theme.colorScheme.primary),
+                      onTap: () => _pickLocation(context),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
                   // Divisor "Backup" (Allyson, 2026-12-11): guarda as
                   // configurações da interface, os lembretes e as fotos do
                   // calendário, cada foto atrelada ao seu dia, para restaurar
@@ -476,22 +493,6 @@ class SettingsScreen extends StatelessWidget {
                       trailing: Icon(Icons.keyboard_arrow_down,
                           size: 18, color: theme.colorScheme.primary),
                       onTap: onExportBackup,
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-                  Text(
-                    _t('location'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.place_outlined, size: 19),
-                      title: Text(_locationLabel()),
-                      subtitle: Text(_t('chooseLocation')),
-                      trailing: Icon(Icons.keyboard_arrow_down,
-                          size: 18, color: theme.colorScheme.primary),
-                      onTap: () => _pickLocation(context),
                     ),
                   ),
                 ],

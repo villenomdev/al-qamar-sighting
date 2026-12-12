@@ -88,6 +88,7 @@ class AppPalette {
     required this.textDim,
     required this.unselectedNav,
     required this.onAccent,
+    required this.border,
     this.calligraphyColor,
   });
 
@@ -106,6 +107,10 @@ class AppPalette {
   final Color textDim;
   final Color unselectedNav;
   final Color onAccent;
+
+  /// Borda dos cartões e divisórias, nos valores da versão web
+  /// (var(--border) de cada tema).
+  final Color border;
 
   /// Cor aplicada por cima do PNG dourado da caligrafia; null mantém
   /// o dourado original. Preta nos temas claros, null nos escuros.
@@ -130,6 +135,7 @@ AppPalette appPaletteFor(String theme) {
         textDim: Color(0xFF5D6F8F),
         unselectedNav: Color(0xFF5D6F8F),
         onAccent: Color(0xFFFFFFFF),
+        border: Color.fromRGBO(27, 42, 74, 0.28),
         calligraphyColor: Colors.black,
       );
     case themeAqua:
@@ -147,6 +153,7 @@ AppPalette appPaletteFor(String theme) {
         textDim: Color(0xFF4A737C),
         unselectedNav: Color(0xFF4A737C),
         onAccent: Color(0xFFFFFFFF),
+        border: Color.fromRGBO(10, 74, 84, 0.3),
         calligraphyColor: Colors.black,
       );
     case themeBlack:
@@ -164,6 +171,7 @@ AppPalette appPaletteFor(String theme) {
         textDim: Color(0xFFA6A6A6),
         unselectedNav: Color(0xFFA6A6A6),
         onAccent: Color(0xFF0A1F44),
+        border: Color.fromRGBO(212, 175, 55, 0.35),
       );
     case themeDark:
     default:
@@ -183,6 +191,7 @@ AppPalette appPaletteFor(String theme) {
         textDim: Color(0xFF9DB1D6),
         unselectedNav: Color(0xFF9DB1D6),
         onAccent: Color(0xFF231A02),
+        border: Color.fromRGBO(212, 175, 55, 0.3),
       );
   }
 }
@@ -270,9 +279,10 @@ ThemeData buildAppTheme(String theme, {double fontScale = kFontScale}) {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: palette.accent.withOpacity(0.30)),
+        side: BorderSide(color: palette.border),
       ),
     ),
+    dividerTheme: DividerThemeData(color: palette.border, thickness: 1),
     dialogTheme: DialogTheme(
       backgroundColor: palette.surface,
       titleTextStyle: TextStyle(

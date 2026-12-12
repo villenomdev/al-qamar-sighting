@@ -59,4 +59,14 @@ void main() {
     expect(
         lowercaseDeInMonthYear('Diciembre De 2026', 'es'), 'Diciembre de 2026');
   });
+
+  test('full date on Home matches the web, with both "de"', () {
+    // Web: "sexta-feira, 11 de dezembro de 2026" (o app mostrava
+    // "11 dezembro 2026", sem os "de").
+    expect(fullDateLabel(december2026, 'pt'),
+        'sexta-feira, 11 de dezembro de 2026');
+    expect(
+        fullDateLabel(december2026, 'es'), 'viernes, 11 de diciembre de 2026');
+    expect(fullDateLabel(december2026, 'en'), 'Friday, December 11, 2026');
+  });
 }

@@ -1,12 +1,14 @@
-// Lua realista, como na versão web (MoonDisc): disco escuro com
-// textura de mares/crateras, parte iluminada em tom prateado-creme
-// (não dourado), terminador suave e anel dourado fino.
+// Lua realista, como na versão web (MoonDisc): a MESMA foto de
+// Lua cheia da web (assets/images/moon_texture.jpg, extraída do
+// artefato web al-qamar-sighting), recortada em círculo e
+// sombreada pela fase com a sombra elíptica desfocada
+// rgba(3,7,18,0.93) da web, terminador suave e anel dourado fino.
 //
-// Na web é uma foto de Lua cheia recortada em círculo com uma
-// sombra elíptica desfocada por cima; aqui o mesmo efeito é
-// desenhado com CustomPainter (sem asset binário): textura
-// pseudoaleatória com seed fixa sobre o disco escuro e sobre a
-// parte iluminada, para a Lua ser igual em toda renderização.
+// A foto viaja como texto base64 (moon_texture.jpg.b64), como a
+// caligrafia e o ícone, e o workflow a decodifica antes de
+// compilar. Se o asset decodificado não estiver presente
+// (testes locais sem o JPG), cai para o desenho pintado antigo,
+// para nunca quebrar a tela.
 //
 // ORIENTAÇÃO (correção de Allyson, 2026-12-11): o APK mostrava o
 // crescente dourado do lado DIREITO, invertido. Como na web, para
@@ -15,7 +17,10 @@
 // lado ESQUERDO e a minguante do lado direito.
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 class MoonPainter extends CustomPainter {
   /// Fração da fase lunar, de 0 a 1 (0 = Lua nova, 0,5 = Lua cheia).
@@ -29,10 +34,15 @@ class MoonPainter extends CustomPainter {
   /// (calendário e catálogo), como o box-shadow da web.
   final bool ring;
 
+  /// Foto de Lua cheia da versão web; nula enquanto carrega ou se
+  /// o asset não estiver presente (usa o desenho pintado).
+  final ui.Image? texture;
+
   const MoonPainter({
     required this.phaseFraction,
     this.latitude = -8.05,
     this.ring = false,
+    this.texture,
   });
 
   @override
@@ -69,17 +79,8 @@ class MoonPainter extends CustomPainter {
     }
     canvas.clipPath(Path()..addOval(discRect));
 
-    // Disco escuro de base, quase preto azulado como a sombra da web
-    // (rgba(3,7,18,0.93) sobre a foto).
-    canvas.drawCircle(center, r, Paint()..color = const Color(0xFF0A0E16));
-
-    // Textura do disco escuro: manchas suaves de mares e crateras,
-    // seed fixa.
-    _texture(canvas, center, r, dark: true);
-
     // Parte iluminada: semicírculo do lado iluminado + elipse do
-    // terminador, em tom prateado-creme com gradiente (limbo mais
-    // claro), como a foto da web.
+    // terminador. A sombra da fase é o complementar dela.
     final f = phaseFraction % 1.0;
     final waxing = f < 0.5;
     final c = math.cos(2 * math.pi * f);
@@ -105,6 +106,17 @@ class MoonPainter extends CustomPainter {
       );
     }
     litPath.close();
+
+    if (texture != null) {
+      _paintPhoto(canvas, center, r, discRect, litPath);
+      canvas.restore();
+      _paintRim(canvas, center, r);
+      return;
+    }
+
+    // Fallback sem a foto: disco escuro pintado, como antes.
+    canvas.drawCircle(center, r, Paint()..color = const Color(0xFF0A0E16));
+    _texture(canvas, center, r, dark: true);
 
     final litPaint = Paint()
       ..shader = RadialGradient(
@@ -142,8 +154,55 @@ class MoonPainter extends CustomPainter {
     }
 
     canvas.restore();
+    _paintRim(canvas, center, r);
+  }
 
-    // Anel dourado fino do disco (web: rgba(212,175,55,0.4)).
+  /// Foto realista da web sombreada pela fase: imagem recortada
+  /// no disco (slice centrado, saturação 0,85 e contraste 1,03
+  /// como o filtro CSS da web) e sombra rgba(3,7,18,0.93)
+  /// desfocada sobre a parte escura, com o terminador elíptico.
+  void _paintPhoto(
+    Canvas canvas,
+    Offset center,
+    double r,
+    Rect discRect,
+    Path litPath,
+  ) {
+    final tex = texture!;
+    final srcSide = math.min(tex.width, tex.height).toDouble();
+    final src = Rect.fromCenter(
+      center: Offset(tex.width / 2, tex.height / 2),
+      width: srcSide,
+      height: srcSide,
+    );
+    canvas.drawImageRect(
+      tex,
+      src,
+      discRect,
+      Paint()
+        ..filterQuality = FilterQuality.high
+        ..colorFilter = const ColorFilter.matrix(<double>[
+          0.9083, 0.1105, 0.0112, 0, -3.825, //
+          0.0328, 0.9860, 0.0112, 0, -3.825, //
+          0.0328, 0.1105, 0.8867, 0, -3.825, //
+          0, 0, 0, 1, 0,
+        ]),
+    );
+    final shadow = Path.combine(
+      PathOperation.difference,
+      Path()..addOval(discRect),
+      litPath,
+    );
+    canvas.drawPath(
+      shadow,
+      Paint()
+        ..color = const Color(0xED030712)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.023),
+    );
+  }
+
+  /// Anel dourado fino do disco (web: rgba(212,175,55,0.4)).
+  void _paintRim(Canvas canvas, Offset center, double r) {
     canvas.drawCircle(
       center,
       r - 0.5,
@@ -195,12 +254,22 @@ class MoonPainter extends CustomPainter {
   bool shouldRepaint(covariant MoonPainter oldDelegate) =>
       oldDelegate.phaseFraction != phaseFraction ||
       oldDelegate.latitude != latitude ||
-      oldDelegate.ring != ring;
+      oldDelegate.ring != ring ||
+      oldDelegate.texture != texture;
 }
 
 /// Widget que desenha a Lua na fase de [date], com a orientação do
 /// hemisfério de [latitude] (padrão Recife, hemisfério sul).
-class MoonWidget extends StatelessWidget {
+///
+/// Fluidez (Allyson, 2026-12-11): cada Lua é pré-renderizada uma
+/// única vez para uma imagem em cache (fase + tamanho + anel +
+/// hemisfério) e depois só composta como imagem pronta. Antes,
+/// cada célula do Calendário repintava a foto de 1188px com
+/// filtro de cor e sombras desfocadas a cada quadro da rolagem,
+/// o que causava a lentidão e o "fantasma" no vídeo dele. A
+/// aparência é a mesma: a imagem em cache é o próprio
+/// [MoonPainter] desenhado fora da tela em 3x.
+class MoonWidget extends StatefulWidget {
   final DateTime date;
   final double size;
   final double latitude;
@@ -214,19 +283,40 @@ class MoonWidget extends StatelessWidget {
     this.ring = false,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: MoonPainter(
-          phaseFraction: _phaseFraction(date),
-          latitude: latitude,
-          ring: ring,
-        ),
-      ),
-    );
+  /// Foto da Lua da versão web, carregada uma vez e compartilhada
+  /// por todas as Luas (Início, Calendário, catálogo). Se o asset
+  /// decodificado não existir, resolve nula e o pintor usa o
+  /// desenho antigo.
+  static Future<ui.Image?>? _textureFuture;
+
+  /// Imagens de Lua pré-renderizadas, por fase/tamanho/anel/
+  /// hemisfério. Compartilhadas entre Início, Calendário e
+  /// catálogo; rolar a tela não repinta nenhuma.
+  static final Map<String, Future<ui.Image>> _imageCache = {};
+
+  /// Limpa os caches (testes: cada teste roda na sua zona).
+  @visibleForTesting
+  static void debugResetMoonTextureCache() {
+    _textureFuture = null;
+    _imageCache.clear();
+  }
+
+  @visibleForTesting
+  static int get debugMoonImageCacheSize => _imageCache.length;
+
+  static Future<ui.Image?> _loadTexture() {
+    return _textureFuture ??= () async {
+      try {
+        final data = await rootBundle.load('assets/images/moon_texture.jpg');
+        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+        final frame = await codec.getNextFrame();
+        return frame.image;
+      } catch (_) {
+        // Não guarda a falha: a próxima Lua tenta carregar de novo.
+        _textureFuture = null;
+        return null;
+      }
+    }();
   }
 
   static double _phaseFraction(DateTime date) {
@@ -236,5 +326,86 @@ class MoonWidget extends StatelessWidget {
     var age = days % synodic;
     if (age < 0) age += synodic;
     return age / synodic;
+  }
+
+  @override
+  State<MoonWidget> createState() => _MoonWidgetState();
+}
+
+class _MoonWidgetState extends State<MoonWidget> {
+  ui.Image? _image;
+
+  String get _cacheKey {
+    final phase = MoonWidget._phaseFraction(widget.date);
+    // Fase quantizada em 1/720 do ciclo (~1h): Luas iguais entre
+    // telas reaproveitam a mesma imagem.
+    final phaseKey = (phase * 720).round();
+    return '$phaseKey-${widget.size.round()}-'
+        '${widget.latitude < 0 ? 's' : 'n'}-${widget.ring}';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(MoonWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.date != widget.date ||
+        oldWidget.size != widget.size ||
+        oldWidget.latitude != widget.latitude ||
+        oldWidget.ring != widget.ring) {
+      _image = null;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final key = _cacheKey;
+    final future = MoonWidget._imageCache.putIfAbsent(key, () async {
+      final texture = await MoonWidget._loadTexture();
+      return _render(texture);
+    });
+    final image = await future;
+    if (mounted && key == _cacheKey) {
+      setState(() => _image = image);
+    }
+  }
+
+  /// Desenha o [MoonPainter] fora da tela em 3x e devolve a
+  /// imagem pronta para compor sem repintar.
+  Future<ui.Image> _render(ui.Image? texture) async {
+    const scale = 3.0;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.scale(scale);
+    MoonPainter(
+      phaseFraction: MoonWidget._phaseFraction(widget.date),
+      latitude: widget.latitude,
+      ring: widget.ring,
+      texture: texture,
+    ).paint(canvas, Size(widget.size, widget.size));
+    final picture = recorder.endRecording();
+    final side = (widget.size * scale).ceil().clamp(1, 1024);
+    return picture.toImage(side, side);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: _image == null
+          ? const SizedBox.shrink()
+          : RawImage(
+              image: _image,
+              width: widget.size,
+              height: widget.size,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+            ),
+    );
   }
 }

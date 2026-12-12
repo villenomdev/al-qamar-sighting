@@ -2,10 +2,12 @@
 //  - in the Hijrah calendar, the month title is only the Islamic
 //    month name and the year, without the AH abbreviation (the web
 //    screenshot showed "Rajab 1448 AH");
-//  - between the calendar grid and the Quran quote there is a
-//    catalog of the main Moon phases of the month being shown,
-//    including Urjoon Al-Qadeem, in the app style and translated
-//    into the 15 languages.
+//  - between the calendar grid and the Quran quote there is the
+//    "Datas das fases" catalog identical to the web (Allyson,
+//    2026-12-11): one lunation in fixed order (Crescente,
+//    Primeiro quarto, Lua cheia, Último quarto, Urjoon,
+//    Conjunção), anchored on the hilal closest to day 1, dates
+//    allowed outside the displayed month, no Urjoon description.
 import 'package:al_qamar_sighting/l10n/strings.dart';
 import 'package:al_qamar_sighting/models/calendar_type.dart';
 import 'package:al_qamar_sighting/models/location.dart';
@@ -56,42 +58,39 @@ void main() {
     await initializeDateFormatting('en');
   });
 
-  test('lunarEventsInMonth lists the main phases of December 2026', () {
+  test('lunarEventsInMonth matches the web lunation for December 2026', () {
     final events = lunarEventsInMonth(
       DateTime(2026, 12),
       longitude: -34.90,
     );
 
+    // Uma lunação só, ordem fixa da web: a conjunção de abertura
+    // (8 de dez.) não é linha; Urjoon e Conjunção são os do ciclo
+    // seguinte e caem em janeiro.
     expect(
       events.map((e) => e.key).toList(),
       [
-        // Dezembro de 2026 tem dois últimos quartos (1 e 30), e os
-        // dois entram no catálogo.
-        'lastQuarter',
-        'urjoon',
-        'conjunction',
         'crescentSighting',
         'firstQuarter',
         'fullMoon',
         'lastQuarter',
+        'urjoon',
+        'conjunction',
       ],
-      reason: 'the catalog must include Urjoon Al-Qadeem and the '
-          'other main phases of the month, in chronological order',
     );
+    (int, int) localMonthDay(DateTime utc) {
+      final local = utcToLocalWallClock(utc, -34.90);
+      return (local.month, local.day);
+    }
 
-    int localDay(DateTime utc) => utcToLocalWallClock(utc, -34.90).day;
-    expect(localDay(events.first.date), 1);
-    final byKey = {for (final e in events) e.key: e};
-    // Urjoon: os dois dias antes da conjunção de 8 de dezembro.
-    expect(localDay(byKey['urjoon']!.date), 6);
-    expect(localDay(byKey['urjoon']!.endDate!), 7);
-    expect(localDay(byKey['conjunction']!.date), 8);
-    // Crescente (avistamento): os dois dias seguintes à conjunção.
-    expect(localDay(byKey['crescentSighting']!.date), 9);
-    expect(localDay(byKey['crescentSighting']!.endDate!), 10);
-    expect(localDay(byKey['firstQuarter']!.date), 17);
-    expect(localDay(byKey['fullMoon']!.date), 23);
-    expect(localDay(byKey['lastQuarter']!.date), 30);
+    expect(localMonthDay(events[0].date), (12, 9));
+    expect(localMonthDay(events[0].endDate!), (12, 10));
+    expect(localMonthDay(events[1].date), (12, 17));
+    expect(localMonthDay(events[2].date), (12, 23));
+    expect(localMonthDay(events[3].date), (12, 30));
+    expect(localMonthDay(events[4].date), (1, 5));
+    expect(localMonthDay(events[4].endDate!), (1, 6));
+    expect(localMonthDay(events[5].date), (1, 7));
   });
 
   test('month phase catalog strings exist in all 15 languages', () {
@@ -122,7 +121,8 @@ void main() {
 
     // Dezembro de 2026 cruza Jumada al-Akhirah e Rajab de 1448; o
     // título é só mês e ano, sem a sigla AH do print da web.
-    expect(find.text('Jumada al-Akhirah – Rajab 1448'), findsOneWidget);
+    // Título do mês e mês à direita do título do catálogo, como na web.
+    expect(find.text('Jumada al-Akhirah – Rajab 1448'), findsNWidgets(2));
     expect(find.textContaining(' AH'), findsNothing,
         reason: 'the Hijrah title must not show the AH abbreviation');
     expect(tester.takeException(), isNull);
@@ -131,7 +131,7 @@ void main() {
   testWidgets('catalog of the month phases sits between the grid and the quote',
       (tester) async {
     await _pumpCalendar(tester, initialMonth: DateTime(2026, 12));
-    expect(find.text('Dezembro de 2026'), findsOneWidget);
+    expect(find.text('Dezembro de 2026'), findsNWidgets(2));
 
     await _showCatalog(tester);
 
@@ -139,30 +139,37 @@ void main() {
     expect(catalog, findsOneWidget);
     expect(
       find.descendant(of: catalog, matching: find.byType(Card)),
-      findsNothing,
-      reason: 'the catalog itself is the theme Card',
+      findsOneWidget,
+      reason: 'the catalog must be a theme Card, like the other blocks',
+    );
+    // Mês exibido à direita do título e nenhuma descrição do
+    // Urjoon, como na web.
+    expect(
+      find.descendant(of: catalog, matching: find.text('Dezembro de 2026')),
+      findsOneWidget,
     );
     expect(
-      tester.widget(catalog),
-      isA<Card>(),
-      reason: 'the catalog must be a theme Card, like the other blocks',
+      find.descendant(
+          of: catalog, matching: find.textContaining('Lua velha')),
+      findsNothing,
+      reason: 'the web catalog shows no Urjoon description',
     );
     expect(find.text('Datas das fases'), findsOneWidget);
 
-    // As principais fases de dezembro de 2026, só com as datas.
+    // As seis linhas da web para dezembro de 2026, só com as datas.
     for (final text in [
-      'Urjoon al-qadeem',
-      '6/7 de dez.',
-      'Conjunção',
-      '8 de dez.',
       'Crescente (avistamento)',
       '9/10 de dez.',
       'Primeiro quarto',
       '17 de dez.',
       'Lua cheia',
       '23 de dez.',
-      '1 de dez.',
+      'Último quarto',
       '30 de dez.',
+      'Urjoon al-qadeem',
+      '5/6 de jan.',
+      'Conjunção',
+      '7 de jan.',
     ]) {
       expect(
         find.descendant(of: catalog, matching: find.text(text)),
@@ -171,23 +178,33 @@ void main() {
       );
     }
 
-    // Dezembro de 2026 tem dois últimos quartos (1 e 30 de dez.).
-    expect(
-      find.descendant(of: catalog, matching: find.text('Último quarto')),
-      findsNWidgets(2),
-    );
+    // Nada do ciclo anterior: sem Último quarto de 1 de dez., sem
+    // Urjoon 6/7 e sem a conjunção de abertura de 8 de dez.
+    for (final text in ['1 de dez.', '6/7 de dez.', '8 de dez.']) {
+      expect(
+        find.descendant(of: catalog, matching: find.text(text)),
+        findsNothing,
+        reason: 'previous cycle must not appear: $text',
+      );
+    }
+    // Ordem fixa da web, de cima para baixo.
+    double dy(String text) => tester
+        .getTopLeft(
+            find.descendant(of: catalog, matching: find.text(text)))
+        .dy;
+    expect(dy('Crescente (avistamento)'), lessThan(dy('Primeiro quarto')));
+    expect(dy('Primeiro quarto'), lessThan(dy('Lua cheia')));
+    expect(dy('Lua cheia'), lessThan(dy('Último quarto')));
+    expect(dy('Último quarto'), lessThan(dy('Urjoon al-qadeem')));
+    expect(dy('Urjoon al-qadeem'), lessThan(dy('Conjunção')));
 
-    // A citação continua abaixo do catálogo.
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('calendarQuote')),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
+    // A citação do Alcorão saiu do Calendário para o Início
+    // (Allyson, 2026-12-11); o catálogo fica.
+    expect(find.byKey(const Key('quranQuote')), findsNothing);
     expect(
       find.textContaining('Perguntam-te pelas luas crescentes'),
-      findsOneWidget,
-      reason: 'the Quran quote must remain below the catalog',
+      findsNothing,
+      reason: 'the Quran quote moved to Home',
     );
     expect(tester.takeException(), isNull);
   });
@@ -202,13 +219,14 @@ void main() {
     await _showCatalog(tester);
 
     final catalog = find.byKey(const Key('calendarPhaseCatalog'));
+    // Mesmas seis linhas, datas Hijri sem ano, como na web.
     for (final text in [
-      '26/27 Jumada al-Akhirah 1448',
-      '28 Jumada al-Akhirah 1448',
-      '29 Jumada al-Akhirah 1448 / 1 Rajab 1448',
-      '8 Rajab 1448',
-      '14 Rajab 1448',
-      '21 Rajab 1448',
+      '29 Jumada al-Akhirah / 1 Rajab',
+      '8 Rajab',
+      '14 Rajab',
+      '21 Rajab',
+      '27/28 Rajab',
+      '29 Rajab',
     ]) {
       expect(
         find.descendant(of: catalog, matching: find.text(text)),
@@ -229,23 +247,24 @@ void main() {
     await _pumpCalendar(tester, initialMonth: DateTime(2026, 12));
     await tester.tap(find.byIcon(Icons.chevron_right));
     await tester.pumpAndSettle();
-    expect(find.text('Janeiro de 2027'), findsOneWidget);
+    expect(find.text('Janeiro de 2027'), findsNWidgets(2));
 
     await _showCatalog(tester);
     final catalog = find.byKey(const Key('calendarPhaseCatalog'));
-    // Janeiro de 2027: Urjoon nos dois dias antes da conjunção
-    // de 7 de janeiro, como na lista da tela inicial.
-    expect(
-      find.descendant(of: catalog, matching: find.text('5/6 de jan.')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: catalog, matching: find.text('7 de jan.')),
-      findsOneWidget,
-    );
+    // Janeiro de 2027 ancora no hilal de 8/9 de janeiro: o
+    // Crescente abre o catálogo e o Urjoon/Conjunção de dezembro
+    // (5/6 e 7 de jan.) não aparecem.
     expect(
       find.descendant(of: catalog, matching: find.text('8/9 de jan.')),
       findsOneWidget,
+    );
+    expect(
+      find.descendant(of: catalog, matching: find.text('5/6 de jan.')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: catalog, matching: find.text('7 de jan.')),
+      findsNothing,
     );
     expect(tester.takeException(), isNull);
   });

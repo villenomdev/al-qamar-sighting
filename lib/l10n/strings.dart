@@ -1167,21 +1167,172 @@ const Map<String, Map<String, String>> appStrings = {
     'tr': 'GPS konumu uygulandı.',
     'ru': 'Местоположение GPS применено.',
   },
-  "islamicMonth": {
-    "pt": "Mês do calendário islâmico",
-    "es": "Mes del calendario islámico",
-    "it": "Mese del calendario islamico",
-    "en": "Islamic calendar month",
-    "fr": "Mois du calendrier islamique",
-    "de": "Monat des islamischen Kalenders",
-    "ar": "الشهر الهجري",
-    "fa": "ماه تقویم اسلامی",
+  'visTitle': {
+    'pt': 'Mapa de visibilidade do crescente',
+    'es': 'Mapa de visibilidad del creciente',
+    'it': 'Mappa di visibilità del crescente',
+    'en': 'Crescent Moon visibility map',
+    'fr': 'Carte de visibilité du croissant',
+    'de': 'Sichtbarkeitskarte der Mondsichel',
+    'ar': 'خريطة رؤية الهلال',
+    'fa': 'نقشه رؤیت هلال',
+    'ur': 'ہلال کی رویت کا نقشہ',
+    'hi': 'नवचंद्र दृश्यता मानचित्र',
+    'bn': 'হিলাল দৃশ্যমানতার মানচিত্র',
+    'ps': 'د هلال د لیدو نقشه',
+    'id': 'Peta visibilitas hilal',
+    'tr': 'Hilal görünürlük haritası',
+    'ru': 'Карта видимости хиляля',
+  },
+  'visIntro': {
+    'pt':
+        'Escolha o mês islâmico, o ano hijri e a noite da observação para gerar o mapa mundial de visibilidade do hilal.',
+    'es':
+        'Elige el mes islámico, el año hijri y la noche de observación para generar el mapa mundial de visibilidad del hilal.',
+    'it':
+        'Scegli il mese islamico, l\'anno hijri e la sera dell\'osservazione per generare la mappa mondiale di visibilità dell\'hilal.',
+    'en':
+        'Choose the Islamic month, the Hijri year and the sighting evening to generate the world hilal visibility map.',
+    'fr':
+        'Choisissez le mois islamique, l\'année hijri et le soir d\'observation pour générer la carte mondiale de visibilité du hilal.',
+    'de':
+        'Wähle den islamischen Monat, das Hijri-Jahr und den Sichtungsabend, um die weltweite Hilal-Sichtbarkeitskarte zu erstellen.',
+    'ar':
+        'اختر الشهر الإسلامي والسنة الهجرية ومساء الرؤية لإنشاء خريطة رؤية الهلال العالمية.',
+    'fa':
+        'ماه اسلامی، سال هجری و عصر رؤیت را انتخاب کنید تا نقشه جهانی رؤیت هلال ساخته شود.',
+    'ur':
+        'ہلال کی عالمی رویت کا نقشہ بنانے کے لیے اسلامی مہینہ، ہجری سال اور مشاہدے کی شام منتخب کریں۔',
+    'hi':
+        'हिलाल दृश्यता का विश्व मानचित्र बनाने के लिए इस्लामी महीना, हिजरी वर्ष और अवलोकन की शाम चुनें।',
+    'bn':
+        'হিলাল দৃশ্যমানতার বিশ্ব মানচিত্র তৈরি করতে ইসলামি মাস, হিজরি বছর ও পর্যবেক্ষণের সন্ধ্যা বেছে নিন।',
+    'ps':
+        'د هلال د لیدو نړیواله نقشه جوړولو لپاره اسلامي میاشت، هجري کال او د لیدنې ماښام وټاکئ۔',
+    'id':
+        'Pilih bulan Islam, tahun Hijriah, dan malam pengamatan untuk membuat peta visibilitas hilal dunia.',
+    'tr':
+        'Dünya hilal görünürlük haritasını oluşturmak için İslami ayı, Hicri yılı ve gözlem akşamını seçin.',
+    'ru':
+        'Выберите исламский месяц, год хиджры и вечер наблюдения, чтобы построить мировую карту видимости хиляля.',
+  },
+  'yearLabel': {
+    'pt': 'Ano',
+    'es': 'Año',
+    'it': 'Anno',
+    'en': 'Year',
+    'fr': 'Année',
+    'de': 'Jahr',
+    'ar': 'السنة',
+    'fa': 'سال',
+    'ur': 'سال',
+    'hi': 'वर्ष',
+    'bn': 'বছর',
+    'ps': 'کال',
+    'id': 'Tahun',
+    'tr': 'Yıl',
+    'ru': 'Год',
+  },
+  'hijriWord': {
+    'pt': 'Hijri',
+    'es': 'Hégira',
+    'it': 'Hijri',
+    'en': 'Hijri',
+    'fr': 'Hijri',
+    'de': 'Hijri',
+    'ar': 'هجري',
+    'fa': 'هجری',
+    'ur': 'ہجری',
+    'hi': 'हिजरी',
+    'bn': 'হিজরি',
+    'ps': 'هجري',
+    'id': 'Hijriah',
+    'tr': 'Hicri',
+    'ru': 'хиджры',
+  },
+  'sightingOn': {
+    'pt': 'Observação da Lua em',
+    'es': 'Observación de la Luna el',
+    'it': 'Osservazione della Luna il',
+    'en': 'Moon Sighting on',
+    'fr': 'Observation de la Lune le',
+    'de': 'Mondsichtung am',
+    'ar': 'رؤية القمر في',
+    'fa': 'رؤیت ماه در',
+    'ur': 'چاند کا مشاہدہ بتاریخ',
+    'hi': 'चंद्र दर्शन की तिथि',
+    'bn': 'চাঁদ দর্শনের তারিখ',
+    'ps': 'د سپوږمۍ لیدنه په',
+    'id': 'Rukyat Bulan pada',
+    'tr': 'Ay gözlemi tarihi',
+    'ru': 'Наблюдение Луны',
+  },
+  'twoDaysAfterConjunction': {
+    'pt': 'Dois dias após a conjunção',
+    'es': 'Dos días después de la conjunción',
+    'it': 'Due giorni dopo la congiunzione',
+    'en': 'Two days after Conjunction',
+    'fr': 'Deux jours après la conjonction',
+    'de': 'Zwei Tage nach der Konjunktion',
+    'ar': 'بعد يومين من الاقتران',
+    'fa': 'دو روز پس از مقارنه',
+    'ur': 'اجتماع کے دو دن بعد',
+    'hi': 'संयुति के दो दिन बाद',
+    'bn': 'সংযোগের দুই দিন পরে',
+    'ps': 'د اجتماع دوه ورځې وروسته',
+    'id': 'Dua hari setelah konjungsi',
+    'tr': 'Kavuşumdan iki gün sonra',
+    'ru': 'Два дня после соединения',
+  },
+  'criterionOdeh': {
+    'pt': 'Odeh, 2006',
+    'es': 'Odeh, 2006',
+    'it': 'Odeh, 2006',
+    'en': 'Odeh, 2006',
+    'fr': 'Odeh, 2006',
+    'de': 'Odeh, 2006',
+    'ar': 'عودة، 2006',
+    'fa': 'عوده، ۲۰۰۶',
+    'ur': 'اودے، 2006',
+    'hi': 'ओदेह, 2006',
+    'bn': 'ওদেহ, 2006',
+    'ps': 'اوده، 2006',
+    'id': 'Odeh, 2006',
+    'tr': 'Odeh, 2006',
+    'ru': 'Оде, 2006',
+  },
+  'computing': {
+    'pt': 'Calculando…',
+    'es': 'Calculando…',
+    'it': 'Calcolo…',
+    'en': 'Computing…',
+    'fr': 'Calcul…',
+    'de': 'Berechnung…',
+    'ar': 'جارٍ الحساب…',
+    'fa': 'در حال محاسبه…',
+    'ur': 'حساب ہو رہا ہے…',
+    'hi': 'गणना हो रही है…',
+    'bn': 'হিসাব করা হচ্ছে…',
+    'ps': 'حساب روان دی…',
+    'id': 'Menghitung…',
+    'tr': 'Hesaplanıyor…',
+    'ru': 'Вычисление…',
+  },
+  'islamicMonth': {
+    'pt': 'Mês do calendário islâmico',
+    'es': 'Mes del calendario islámico',
+    'it': 'Mese del calendario islamico',
+    'en': 'Islamic Calendar Month',
+    'fr': 'Mois du calendrier islamique',
+    'de': 'Monat des islamischen Kalenders',
+    'ar': 'شهر التقويم الإسلامي',
+    'fa': 'ماه تقویم اسلامی',
     'ur': 'اسلامی کیلنڈر کا مہینہ',
     'hi': 'इस्लामी कैलेंडर का महीना',
     'bn': 'ইসলামি ক্যালেন্ডারের মাস',
-    'ps': 'د اسلامي کليزې میاشت',
+    'ps': 'د اسلامي تقویم میاشت',
     'id': 'Bulan kalender Islam',
-    'tr': 'Hicri takvim ayı',
+    'tr': 'İslami takvim ayı',
     'ru': 'Месяц исламского календаря',
   },
   "hijriYear": {
@@ -1218,49 +1369,49 @@ const Map<String, Map<String, String>> appStrings = {
     'tr': 'Ay gözlemi',
     'ru': 'Наблюдение Луны',
   },
-  "dayOfConjunction": {
-    "pt": "Dia da conjunção",
-    "es": "Día de la conjunción",
-    "it": "Giorno della congiunzione",
-    "en": "Day of conjunction",
-    "fr": "Jour de la conjonction",
-    "de": "Tag der Konjunktion",
-    "ar": "يوم الاقتران",
-    "fa": "روز اقتران",
-    'ur': 'اقتران کا دن',
-    'hi': 'युति का दिन',
+  'dayOfConjunction': {
+    'pt': 'Dia da conjunção',
+    'es': 'Día de la conjunción',
+    'it': 'Giorno della congiunzione',
+    'en': 'Day of Conjunction',
+    'fr': 'Jour de la conjonction',
+    'de': 'Tag der Konjunktion',
+    'ar': 'يوم الاقتران',
+    'fa': 'روز مقارنه',
+    'ur': 'اجتماع کا دن',
+    'hi': 'संयुति का दिन',
     'bn': 'সংযোগের দিন',
-    'ps': 'د اقتران ورځ',
+    'ps': 'د اجتماع ورځ',
     'id': 'Hari konjungsi',
     'tr': 'Kavuşum günü',
     'ru': 'День соединения',
   },
-  "dayAfterConjunction": {
-    "pt": "Dia após a conjunção",
-    "es": "Día después de la conjunción",
-    "it": "Giorno dopo la congiunzione",
-    "en": "Day after conjunction",
-    "fr": "Jour après la conjonction",
-    "de": "Tag nach der Konjunktion",
-    "ar": "اليوم بعد الاقتران",
-    "fa": "روز پس از اقتران",
-    'ur': 'اقتران کے بعد کا دن',
-    'hi': 'युति के बाद का दिन',
+  'dayAfterConjunction': {
+    'pt': 'Dia seguinte à conjunção',
+    'es': 'Día siguiente a la conjunción',
+    'it': 'Giorno dopo la congiunzione',
+    'en': 'Day after Conjunction',
+    'fr': 'Jour après la conjonction',
+    'de': 'Tag nach der Konjunktion',
+    'ar': 'اليوم التالي للاقتران',
+    'fa': 'روز پس از مقارنه',
+    'ur': 'اجتماع کے اگلے دن',
+    'hi': 'संयुति के अगले दिन',
     'bn': 'সংযোগের পরের দিন',
-    'ps': 'له اقتران وروسته ورځ',
+    'ps': 'د اجتماع بله ورځ',
     'id': 'Hari setelah konjungsi',
     'tr': 'Kavuşumdan sonraki gün',
     'ru': 'День после соединения',
   },
-  "criterion": {
-    "pt": "Critério",
-    "es": "Criterio",
-    "it": "Criterio",
-    "en": "Criterion",
-    "fr": "Critère",
-    "de": "Kriterium",
-    "ar": "المعيار",
-    "fa": "معیار",
+  'criterion': {
+    'pt': 'Critério',
+    'es': 'Criterio',
+    'it': 'Criterio',
+    'en': 'Criterion',
+    'fr': 'Critère',
+    'de': 'Kriterium',
+    'ar': 'المعيار',
+    'fa': 'معیار',
     'ur': 'معیار',
     'hi': 'मानदंड',
     'bn': 'মানদণ্ড',
@@ -1269,37 +1420,37 @@ const Map<String, Map<String, String>> appStrings = {
     'tr': 'Kriter',
     'ru': 'Критерий',
   },
-  "createMap": {
-    "pt": "Criar mapa!",
-    "es": "¡Crear mapa!",
-    "it": "Crea mappa!",
-    "en": "Create Map!",
-    "fr": "Créer la carte !",
-    "de": "Karte erstellen!",
-    "ar": "أنشئ الخريطة!",
-    "fa": "ساخت نقشه!",
-    'ur': 'نقشہ بنائیں!',
-    'hi': 'मानचित्र बनाएँ!',
-    'bn': 'মানচিত্র তৈরি করুন!',
-    'ps': 'نقشه جوړه کړئ!',
-    'id': 'Buat Peta!',
-    'tr': 'Harita Oluştur!',
-    'ru': 'Создать карту!',
+  'createMap': {
+    'pt': 'Criar mapa',
+    'es': 'Crear mapa',
+    'it': 'Crea mappa',
+    'en': 'Create Map!',
+    'fr': 'Créer la carte',
+    'de': 'Karte erstellen',
+    'ar': 'إنشاء الخريطة',
+    'fa': 'ساخت نقشه',
+    'ur': 'نقشہ بنائیں',
+    'hi': 'मानचित्र बनाएँ',
+    'bn': 'মানচিত্র তৈরি করুন',
+    'ps': 'نقشه جوړه کړئ',
+    'id': 'Buat peta',
+    'tr': 'Harita oluştur',
+    'ru': 'Создать карту',
   },
-  "currentMonth": {
-    "pt": "Mês atual",
-    "es": "Mes actual",
-    "it": "Mese corrente",
-    "en": "Current month",
-    "fr": "Mois en cours",
-    "de": "Aktueller Monat",
-    "ar": "الشهر الحالي",
-    "fa": "ماه جاری",
+  'currentMonth': {
+    'pt': 'Mês atual',
+    'es': 'Mes actual',
+    'it': 'Mese corrente',
+    'en': 'Current Month',
+    'fr': 'Mois actuel',
+    'de': 'Aktueller Monat',
+    'ar': 'الشهر الحالي',
+    'fa': 'ماه جاری',
     'ur': 'موجودہ مہینہ',
     'hi': 'वर्तमान महीना',
     'bn': 'বর্তমান মাস',
     'ps': 'اوسنۍ میاشت',
-    'id': 'Bulan saat ini',
+    'id': 'Bulan ini',
     'tr': 'Geçerli ay',
     'ru': 'Текущий месяц',
   },
@@ -2084,152 +2235,169 @@ const Map<String, Map<String, String>> appStrings = {
     'tr': 'boyut',
     'ru': 'размер',
   },
+  'faqTitle': {
+    'pt': 'Perguntas frequentes',
+    'es': 'Preguntas frecuentes',
+    'it': 'Domande frequenti',
+    'en': 'Frequently asked questions',
+    'fr': 'Questions fréquentes',
+    'de': 'Häufige Fragen',
+    'ar': 'الأسئلة الشائعة',
+    'fa': 'پرسش‌های پرتکرار',
+    'ur': 'اکثر پوچھے جانے والے سوالات',
+    'hi': 'अक्सर पूछे जाने वाले प्रश्न',
+    'bn': 'সাধারণ জিজ্ঞাসা',
+    'ps': 'ډېر پوښتل شوي پوښتنې',
+    'id': 'Pertanyaan yang sering diajukan',
+    'tr': 'Sık sorulan sorular',
+    'ru': 'Частые вопросы',
+  },
   'faqPhasesTitle': {
-    'pt': 'As fases da Lua',
-    'es': 'Las fases de la Luna',
-    'it': 'Le fasi della Luna',
-    'en': 'The phases of the Moon',
-    'fr': 'Les phases de la Lune',
-    'de': 'Die Mondphasen',
-    'ar': 'أطوار القمر',
-    'fa': 'فازهای ماه',
-    'ur': 'چاند کے مراحل',
-    'hi': 'चाँद की अवस्थाएँ',
-    'bn': 'চাঁদের দশা',
-    'ps': 'د سپوږمۍ پړاوونه',
-    'id': 'Fase-fase Bulan',
-    'tr': 'Ay\'ın Evreleri',
-    'ru': 'Фазы Луны',
+    'pt': 'Quais são as fases da Lua?',
+    'es': '¿Cuáles son las fases de la Luna?',
+    'it': 'Quali sono le fasi della Luna?',
+    'en': 'What are the phases of the Moon?',
+    'fr': 'Quelles sont les phases de la Lune ?',
+    'de': 'Was sind die Mondphasen?',
+    'ar': 'ما أطوار القمر؟',
+    'fa': 'فازهای ماه کدام‌اند؟',
+    'ur': 'چاند کے مراحل کیا ہیں؟',
+    'hi': 'चंद्रमा के चरण क्या हैं?',
+    'bn': 'চাঁদের পর্যায়গুলো কী কী?',
+    'ps': 'د سپوږمۍ پړاوونه کوم دي؟',
+    'id': 'Apa saja fase Bulan?',
+    'tr': 'Ay\'ın evreleri nelerdir?',
+    'ru': 'Каковы фазы Луны?',
   },
   'faqPhasesBody': {
     'pt':
-        'A Lua passa por Lua Nova, Crescente, Primeiro Quarto, Lua Cheia, Último Quarto e Urjoon, a Lua velha. A fase de hoje aparece na tela inicial, com a iluminação e a idade da Lua.',
+        'A Lua leva cerca de 29,5 dias para completar um ciclo. Na conjunção ela não é visível; depois surge o crescente (hilal), seguido do primeiro quarto, da gibosa crescente, da Lua cheia, da gibosa minguante, do último quarto e da minguante, até a conjunção seguinte. Perto do fim do ciclo, a minguante fina é chamada de urjoon al-qadeem, como um ramo velho e curvo de tamareira.',
     'es':
-        'La Luna pasa por Luna nueva, Creciente, Cuarto creciente, Luna llena, Cuarto menguante y Urjoon, la Luna vieja. La fase de hoy aparece en la pantalla inicial, con la iluminación y la edad de la Luna.',
+        'La Luna tarda unos 29,5 días en completar un ciclo. En la conjunción no es visible; después aparece el creciente (hilal), seguido del cuarto creciente, la gibosa creciente, la Luna llena, la gibosa menguante, el cuarto menguante y la menguante, hasta la siguiente conjunción. Al final del ciclo, la menguante fina se llama urjoon al-qadeem, como una rama vieja y curva de palmera.',
     'it':
-        'La Luna passa per Luna nuova, Crescente, Primo quarto, Luna piena, Ultimo quarto e Urjoon, la Luna vecchia. La fase di oggi appare nella schermata iniziale, con l’illuminazione e l’età della Luna.',
+        'La Luna impiega circa 29,5 giorni per completare un ciclo. Alla congiunzione non è visibile; poi appare il crescente (hilal), seguito dal primo quarto, dalla gibbosa crescente, dalla Luna piena, dalla gibbosa calante, dall\'ultimo quarto e dalla calante, fino alla congiunzione successiva. Alla fine del ciclo, la calante sottile è chiamata urjoon al-qadeem, come un vecchio ramo curvo di palma.',
     'en':
-        'The Moon goes through New Moon, Crescent, First Quarter, Full Moon, Last Quarter and Urjoon, the old Moon. Today’s phase appears on the home screen, with the illumination and the Moon’s age.',
+        'The Moon takes about 29.5 days to complete a cycle. At conjunction it is not visible; then comes the crescent (hilal), followed by the first quarter, the waxing gibbous, the full moon, the waning gibbous, the last quarter and the waning crescent, until the next conjunction. Near the end of the cycle, the thin waning crescent is called urjoon al-qadeem, like an old, curved palm stalk.',
     'fr':
-        'La Lune passe par Nouvelle Lune, Croissant, Premier quartier, Pleine Lune, Dernier quartier et Urjoon, la vieille Lune. La phase du jour apparaît sur l’écran d’accueil, avec l’illumination et l’âge de la Lune.',
+        'La Lune met environ 29,5 jours pour accomplir un cycle. À la conjonction, elle n\'est pas visible ; vient ensuite le croissant (hilal), suivi du premier quartier, de la gibbeuse croissante, de la pleine lune, de la gibbeuse décroissante, du dernier quartier et du dernier croissant, jusqu\'à la conjonction suivante. Vers la fin du cycle, le fin croissant décroissant est appelé urjoon al-qadeem, comme une vieille branche courbée de palmier.',
     'de':
-        'Der Mond durchläuft Neumond, Sichel, Erstes Viertel, Vollmond, Letztes Viertel und Urjoon, den alten Mond. Die heutige Phase erscheint auf dem Startbildschirm, mit Beleuchtung und Mondalter.',
+        'Der Mond braucht etwa 29,5 Tage für einen Zyklus. Bei der Konjunktion ist er nicht sichtbar; dann folgt die Sichel (Hilal), das erste Viertel, der zunehmende Mond, der Vollmond, der abnehmende Mond, das letzte Viertel und die abnehmende Sichel bis zur nächsten Konjunktion. Gegen Ende des Zyklus heißt die dünne abnehmende Sichel Urjoon al-qadeem, wie ein alter, gebogener Palmzweig.',
     'ar':
-        'يمر القمر بالهلال والربع الأول والبدر والربع الأخير والعرجون القديم. يظهر طور اليوم على الشاشة الرئيسية مع الإضاءة وعمر القمر.',
+        'يستغرق القمر نحو 29.5 يومًا لإكمال دورة واحدة. عند الاقتران لا يكون مرئيًا؛ ثم يظهر الهلال، يليه التربيع الأول، ثم الأحدب المتزايد، ثم البدر، ثم الأحدب المتناقص، ثم التربيع الأخير، ثم الهلال المتناقص، حتى الاقتران التالي. وقرب نهاية الدورة يُسمى الهلال المتناقص الرفيع العُرْجُون الْقَدِيم، كغصن نخلة قديم منحني.',
     'fa':
-        'ماه از هلال، ربع اول، ماه کامل، ربع آخر و عرجون قدیم می‌گذرد. فاز امروز در صفحه اصلی نمایش داده می‌شود، همراه با روشنایی و سن ماه.',
+        'ماه حدود ۲۹٫۵ روز طول می‌کشد تا یک چرخه را کامل کند. در مقارنه دیده نمی‌شود؛ سپس هلال افزاینده می‌آید، پس از آن تربیع اول، کوژماه افزاینده، ماه کامل، کوژماه کاهنده، تربیع آخر و هلال کاهنده، تا مقارنه بعدی. نزدیک پایان چرخه، هلال باریک کاهنده عرجون قدیم نامیده می‌شود، مانند شاخه‌ای کهنه و خمیده از نخل.',
     'ur':
-        'چاند نئے چاند، ہلال، پہلے چوتھائی، پورے چاند، آخری چوتھائی اور عرجون یعنی پرانے چاند سے گزرتا ہے۔ آج کی حالت روشنی اور چاند کی عمر کے ساتھ ہوم اسکرین پر ظاہر ہوتی ہے۔',
+        'چاند ایک چکر مکمل کرنے میں تقریباً 29.5 دن لیتا ہے۔ اجتماع کے وقت وہ نظر نہیں آتا؛ پھر ہلال آتا ہے، اس کے بعد پہلی چوتھائی، بڑھتا ہوا چاند، پورا چاند، گھٹتا ہوا چاند، آخری چوتھائی اور گھٹتا ہلال، اگلے اجتماع تک۔ چکر کے آخر کے قریب باریک گھٹتے ہلال کو عرجون القدیم کہا جاتا ہے، کھجور کی پرانی مڑی ہوئی شاخ کی طرح۔',
     'hi':
-        'चाँद अमावस्या (नया चाँद), हिलाल (बढ़ता चाँद), पहली चौथाई, पूर्णिमा, आखिरी चौथाई और उरजून (बूढ़ा चाँद) से होकर गुजरता है। आज की अवस्था प्रकाश और चाँद की आयु के साथ होम स्क्रीन पर दिखाई देती है।',
+        'चंद्रमा को एक चक्र पूरा करने में लगभग 29.5 दिन लगते हैं। संयुति के समय वह दिखाई नहीं देता; फिर नवचंद्र (हिलाल) आता है, उसके बाद पहली तिमाही, वर्धमान चंद्रमा, पूर्णिमा, क्षीयमान चंद्रमा, अंतिम तिमाही और क्षीयमान नवचंद्र, अगली संयुति तक। चक्र के अंत के पास पतले क्षीयमान नवचंद्र को उर्जून अल-क़दीम कहा जाता है, खजूर की पुरानी मुड़ी हुई डाल की तरह।',
     'bn':
-        'চাঁদ অমাবস্যা (নতুন চাঁদ), হিলাল (বর্ধমান চাঁদ), প্রথম চতুর্থাংশ, পূর্ণিমা, শেষ চতুর্থাংশ এবং উরজুন (বুড়ো চাঁদ) হয়ে যায়। আজকের দশা আলো ও চাঁদের বয়সসহ হোম স্ক্রিনে দেখা যায়।',
+        'চাঁদের একটি চক্র সম্পূর্ণ করতে প্রায় ২৯.৫ দিন লাগে। সংযোগের সময় তা দেখা যায় না; তারপর আসে হিলাল, এরপর প্রথম চতুর্থাংশ, বর্ধমান চাঁদ, পূর্ণ চাঁদ, ক্ষীয়মাণ চাঁদ, শেষ চতুর্থাংশ ও ক্ষীয়মাণ হিলাল, পরের সংযোগ পর্যন্ত। চক্রের শেষের দিকে সরু ক্ষীয়মাণ হিলালকে উরজুন আল-কাদিম বলা হয়, খেজুর গাছের পুরনো বাঁকানো ডালের মতো।',
     'ps':
-        'سپوږمۍ له نوي سپوږمۍ، هلال، لومړۍ ربع، بشپړې سپوږمۍ، وروستۍ ربع او عرجون، یعنې زړې سپوږمۍ څخه تېرېږي۔ د نن ورځې پړاو د سپوږمۍ له روښانتیا او عمر سره پر کورنۍ پاڼه ښکاري۔',
+        'سپوږمۍ یو پړاو بشپړولو ته شاوخوا 29.5 ورځې نیسي۔ په اجتماع کې نه لیدل کېږي؛ بیا هلال راځي، ورپسې لومړۍ څلورمه، مخ پر زیاتېدونکې سپوږمۍ، بشپړه سپوږمۍ، مخ پر کمېدونکې سپوږمۍ، وروستۍ څلورمه او کمېدونکی هلال، تر بل اجتماع پورې۔ د پړاو په پای کې نري کمېدونکي هلال ته عرجون القدیم ویل کېږي، د خرما د زړې کږې څانګې په څېر۔',
     'id':
-        'Bulan melewati fase Bulan Baru, Hilal (Bulan Sabit), Kuartal Pertama, Bulan Purnama, Kuartal Terakhir, dan Urjoon, Bulan tua. Fase hari ini muncul di layar utama, beserta pencahayaan dan usia Bulan.',
+        'Bulan membutuhkan sekitar 29,5 hari untuk menyelesaikan satu siklus. Pada konjungsi ia tidak terlihat; kemudian muncul hilal, diikuti kuartal pertama, Bulan cembung awal, Bulan purnama, Bulan cembung akhir, kuartal terakhir, dan Bulan sabit akhir, hingga konjungsi berikutnya. Menjelang akhir siklus, Bulan sabit akhir yang tipis disebut urjoon al-qadeem, seperti tangkai kurma yang tua dan melengkung.',
     'tr':
-        'Ay, Yeni Ay, Hilal, İlk Dördün, Dolunay, Son Dördün ve yaşlı Ay olan Urjoon evrelerinden geçer. Bugünün evresi, aydınlanma ve Ay\'ın yaşıyla birlikte ana ekranda görünür.',
+        'Ay bir döngüyü tamamlamak için yaklaşık 29,5 gün harcar. Kavuşumda görünmez; sonra hilal gelir, ardından ilk dördün, şişkin ay (artan), dolunay, şişkin ay (azalan), son dördün ve azalan hilal, bir sonraki kavuşuma kadar. Döngünün sonuna doğru ince azalan hilale, eski ve eğri bir hurma dalı gibi, urcun el-kadim denir.',
     'ru':
-        'Луна проходит фазы новолуния, растущего серпа, первой четверти, полнолуния, последней четверти и урджауна — старой Луны. Сегодняшняя фаза отображается на главном экране вместе с освещённостью и возрастом Луны.',
+        'Луне требуется около 29,5 дня, чтобы завершить цикл. В соединении она не видна; затем появляется серп (хиляль), за ним первая четверть, растущая Луна, полнолуние, убывающая Луна, последняя четверть и убывающий серп — до следующего соединения. Ближе к концу цикла тонкий убывающий серп называют урджун аль-кадим, как старую изогнутую пальмовую ветвь.',
   },
   'faqConjunctionTitle': {
     'pt': 'O que é conjunção?',
     'es': '¿Qué es la conjunción?',
-    'it': 'Che cos’è la congiunzione?',
+    'it': 'Che cos\'è la congiunzione?',
     'en': 'What is conjunction?',
-    'fr': 'Qu’est-ce que la conjonction ?',
-    'de': 'Was ist eine Konjunktion?',
-    'ar': 'ما هو الاقتران؟',
-    'fa': 'اقتران چیست؟',
-    'ur': 'اقتران کیا ہے؟',
-    'hi': 'युति (संयोग) क्या है?',
+    'fr': 'Qu\'est-ce que la conjonction ?',
+    'de': 'Was ist die Konjunktion?',
+    'ar': 'ما الاقتران؟',
+    'fa': 'مقارنه چیست؟',
+    'ur': 'اجتماع کیا ہے؟',
+    'hi': 'संयुति क्या है?',
     'bn': 'সংযোগ কী?',
-    'ps': 'اقتران څه دی؟',
+    'ps': 'اجتماع څه دی؟',
     'id': 'Apa itu konjungsi?',
     'tr': 'Kavuşum nedir?',
     'ru': 'Что такое соединение?',
   },
   'faqConjunctionBody': {
     'pt':
-        'A conjunção é o instante em que a Lua fica alinhada entre a Terra e o Sol. Nesse momento ela não é visível, e começa um novo ciclo lunar.',
+        'Conjunção é o instante astronômico em que a Lua e o Sol têm a mesma longitude eclíptica, ou seja, a Lua fica entre a Terra e o Sol. É a Lua nova astronômica: o lado iluminado está voltado para o Sol, por isso a Lua não é visível da Terra nesse dia.',
     'es':
-        'La conjunción es el instante en que la Luna queda alineada entre la Tierra y el Sol. En ese momento no es visible y comienza un nuevo ciclo lunar.',
+        'La conjunción es el instante astronómico en que la Luna y el Sol tienen la misma longitud eclíptica, es decir, la Luna está entre la Tierra y el Sol. Es la Luna nueva astronómica: el lado iluminado mira hacia el Sol, por lo que la Luna no es visible desde la Tierra ese día.',
     'it':
-        'La congiunzione è l’istante in cui la Luna si allinea tra la Terra e il Sole. In quel momento non è visibile e inizia un nuovo ciclo lunare.',
+        'La congiunzione è l\'istante astronomico in cui la Luna e il Sole hanno la stessa longitudine eclittica, cioè la Luna si trova tra la Terra e il Sole. È la Luna nuova astronomica: il lato illuminato è rivolto verso il Sole, quindi la Luna non è visibile dalla Terra quel giorno.',
     'en':
-        'Conjunction is the instant the Moon lines up between the Earth and the Sun. At that moment it is not visible, and a new lunar cycle begins.',
+        'Conjunction is the astronomical instant when the Moon and the Sun share the same ecliptic longitude, that is, the Moon is between the Earth and the Sun. It is the astronomical new moon: the lit side faces the Sun, so the Moon is not visible from Earth that day.',
     'fr':
-        'La conjonction est l’instant où la Lune s’aligne entre la Terre et le Soleil. À ce moment, elle n’est pas visible et un nouveau cycle lunaire commence.',
+        'La conjonction est l\'instant astronomique où la Lune et le Soleil ont la même longitude écliptique, c\'est-à-dire que la Lune se trouve entre la Terre et le Soleil. C\'est la nouvelle lune astronomique : le côté éclairé fait face au Soleil, donc la Lune n\'est pas visible depuis la Terre ce jour-là.',
     'de':
-        'Die Konjunktion ist der Augenblick, in dem der Mond zwischen Erde und Sonne steht. In diesem Moment ist er nicht sichtbar, und ein neuer Mondzyklus beginnt.',
+        'Die Konjunktion ist der astronomische Moment, in dem Mond und Sonne dieselbe ekliptikale Länge haben, der Mond also zwischen Erde und Sonne steht. Es ist der astronomische Neumond: Die beleuchtete Seite zeigt zur Sonne, daher ist der Mond an diesem Tag von der Erde aus nicht sichtbar.',
     'ar':
-        'الاقتران هو اللحظة التي يصطف فيها القمر بين الأرض والشمس. في تلك اللحظة لا يكون مرئيًا، وتبدأ دورة قمرية جديدة.',
+        'الاقتران هو اللحظة الفلكية التي يكون فيها للقمر والشمس خط الطول البروجي نفسه، أي يكون القمر بين الأرض والشمس. وهو المحاق الفلكي: الجانب المضيء يواجه الشمس، لذلك لا يُرى القمر من الأرض في ذلك اليوم.',
     'fa':
-        'اقتران لحظه‌ای است که ماه میان زمین و خورشید قرار می‌گیرد. در آن لحظه ماه دیده نمی‌شود و چرخه قمری تازه‌ای آغاز می‌شود.',
+        'مقارنه لحظه نجومی‌ای است که ماه و خورشید طول دایرةالبروجی یکسانی دارند، یعنی ماه میان زمین و خورشید قرار می‌گیرد. این همان ماه نوی نجومی است: سوی روشن رو به خورشید است، پس ماه در آن روز از زمین دیده نمی‌شود.',
     'ur':
-        'اقتران وہ لمحہ ہے جب چاند زمین اور سورج کے درمیان ایک سیدھ میں آ جاتا ہے۔ اس لمحے میں وہ نظر نہیں آتا، اور ایک نیا قمری چکر شروع ہوتا ہے۔',
+        'اجتماع وہ فلکیاتی لمحہ ہے جب چاند اور سورج کا طولِ بروجی ایک ہوتا ہے، یعنی چاند زمین اور سورج کے درمیان ہوتا ہے۔ یہ فلکیاتی نیا چاند ہے: روشن طرف سورج کی طرف ہوتا ہے، اس لیے اس دن چاند زمین سے نظر نہیں آتا۔',
     'hi':
-        'युति वह क्षण है जब चाँद पृथ्वी और सूर्य के बीच एक सीध में आ जाता है। उस क्षण वह दिखाई नहीं देता, और एक नया चंद्र चक्र शुरू होता है।',
+        'संयुति वह खगोलीय क्षण है जब चंद्रमा और सूर्य की क्रांतिवृत्तीय देशांतर समान होती है, अर्थात चंद्रमा पृथ्वी और सूर्य के बीच होता है। यह खगोलीय अमावस्या है: प्रकाशित भाग सूर्य की ओर होता है, इसलिए उस दिन चंद्रमा पृथ्वी से दिखाई नहीं देता।',
     'bn':
-        'সংযোগ হল সেই মুহূর্ত যখন চাঁদ পৃথিবী ও সূর্যের মধ্যে এক সরলরেখায় আসে। সেই মুহূর্তে তাকে দেখা যায় না, এবং একটি নতুন চন্দ্রচক্র শুরু হয়।',
+        'সংযোগ হলো সেই জ্যোতির্বিজ্ঞানীয় মুহূর্ত যখন চাঁদ ও সূর্যের গ্রহণবৃত্তীয় দ্রাঘিমা এক হয়, অর্থাৎ চাঁদ পৃথিবী ও সূর্যের মাঝখানে থাকে। এটি জ্যোতির্বিজ্ঞানীয় অমাবস্যা: আলোকিত দিকটি সূর্যের দিকে থাকে, তাই সেদিন পৃথিবী থেকে চাঁদ দেখা যায় না।',
     'ps':
-        'اقتران هغه شېبه ده چې سپوږمۍ د ځمکې او لمر ترمنځ په یوه کرښه کې وي۔ په هغه شېبه کې هغه نه ښکاري، او یو نوی قمري چکر پیلېږي۔',
+        'اجتماع هغه نجومی شېبه ده چې سپوږمۍ او لمر یو شان بروجي طول لري، یعني سپوږمۍ د ځمکې او لمر ترمنځ وي۔ دا نجومی نوې سپوږمۍ ده: روښانه اړخ یې لمر ته مخامخ وي، نو په هغه ورځ سپوږمۍ له ځمکې نه لیدل کېږي۔',
     'id':
-        'Konjungsi adalah saat ketika Bulan sejajar di antara Bumi dan Matahari. Pada saat itu Bulan tidak terlihat, dan sebuah siklus bulan baru dimulai.',
+        'Konjungsi adalah saat astronomis ketika Bulan dan Matahari memiliki bujur ekliptika yang sama, yaitu Bulan berada di antara Bumi dan Matahari. Ini adalah Bulan baru astronomis: sisi yang terang menghadap Matahari, sehingga Bulan tidak terlihat dari Bumi pada hari itu.',
     'tr':
-        'Kavuşum, Ay\'ın Dünya ile Güneş arasına hizalandığı andır. O anda Ay görünmez ve yeni bir ay döngüsü başlar.',
+        'Kavuşum, Ay ile Güneş\'in aynı ekliptik boylama sahip olduğu astronomik andır, yani Ay, Dünya ile Güneş arasındadır. Bu astronomik yeni aydır: aydınlık yüz Güneş\'e dönüktür, bu yüzden Ay o gün Dünya\'dan görünmez.',
     'ru':
-        'Соединение — это момент, когда Луна выстраивается между Землёй и Солнцем. В этот момент она не видна, и начинается новый лунный цикл.',
+        'Соединение — это астрономический момент, когда Луна и Солнце имеют одинаковую эклиптическую долготу, то есть Луна находится между Землёй и Солнцем. Это астрономическое новолуние: освещённая сторона обращена к Солнцу, поэтому в этот день Луна с Земли не видна.',
   },
   'faqHilalTitle': {
-    'pt': 'O que é o hilal (avistamento)?',
-    'es': '¿Qué es el hilal (avistamiento)?',
-    'it': 'Che cos’è l’hilal (avvistamento)?',
-    'en': 'What is the hilal (sighting)?',
-    'fr': 'Qu’est-ce que le hilal (observation) ?',
-    'de': 'Was ist der Hilal (Sichtung)?',
-    'ar': 'ما هو الهلال (الرؤية)؟',
-    'fa': 'هلال (رؤیت) چیست؟',
-    'ur': 'ہلال (مشاہدہ) کیا ہے؟',
-    'hi': 'हिलाल (दर्शन) क्या है?',
-    'bn': 'হিলাল (দর্শন) কী?',
-    'ps': 'هلال (مشاهده) څه دی؟',
-    'id': 'Apa itu hilal (pengamatan)?',
-    'tr': 'Hilal (gözlem) nedir?',
-    'ru': 'Что такое хиляль (наблюдение)?',
+    'pt': 'O que é o hilal, o Crescente (avistamento)?',
+    'es': '¿Qué es el hilal, el Creciente (avistamiento)?',
+    'it': 'Che cos\'è l\'hilal, il Crescente (avvistamento)?',
+    'en': 'What is the hilal, the Crescent (sighting)?',
+    'fr': 'Qu\'est-ce que le hilal, le Croissant (observation) ?',
+    'de': 'Was ist der Hilal, die Sichel (Sichtung)?',
+    'ar': 'ما الهلال، الهلال المتزايد (الرؤية)؟',
+    'fa': 'هلال، هلال افزاینده (رؤیت) چیست؟',
+    'ur': 'ہلال، ہلال (مشاہدہ) کیا ہے؟',
+    'hi': 'हिलाल, नवचंद्र (दर्शन) क्या है?',
+    'bn': 'হিলাল, নতুন চাঁদ (দর্শন) কী?',
+    'ps': 'هلال، هلال (لیدنه) څه دی؟',
+    'id': 'Apa itu hilal, Hilal (rukyat)?',
+    'tr': 'Hilal, Hilal (gözlem) nedir?',
+    'ru': 'Что такое хиляль, Хиляль (наблюдение)?',
   },
   'faqHilalBody': {
     'pt':
-        'O hilal é o primeiro crescente visível depois da conjunção, ao pôr do sol. O avistamento do hilal marca o início de um novo mês no calendário islâmico; o app mostra os dois dias possíveis para o avistamento.',
+        'Hilal é o primeiro crescente fino visível após a conjunção, geralmente no dia seguinte, ao pôr do sol. Ele marca o início do mês islâmico. Neste app, a linha Crescente (avistamento) mostra sempre os dois dias após a conjunção do mês atual, que são os dias de tentativa de avistamento.',
     'es':
-        'El hilal es la primera luna creciente visible después de la conjunción, al atardecer. Su avistamiento marca el inicio de un nuevo mes en el calendario islámico; la app muestra los dos días posibles.',
+        'El hilal es el primer creciente fino visible tras la conjunción, generalmente al día siguiente, al atardecer. Marca el inicio del mes islámico. En esta app, la línea Creciente (avistamiento) muestra siempre los dos días posteriores a la conjunción del mes actual, que son los días de intento de avistamiento.',
     'it':
-        'L’hilal è la prima falce visibile dopo la congiunzione, al tramonto. Il suo avvistamento segna l’inizio di un nuovo mese nel calendario islamico; l’app mostra i due giorni possibili.',
+        'L\'hilal è il primo sottile crescente visibile dopo la congiunzione, di solito il giorno dopo, al tramonto. Segna l\'inizio del mese islamico. In questa app, la riga Crescente (avvistamento) mostra sempre i due giorni dopo la congiunzione del mese corrente, che sono i giorni del tentativo di avvistamento.',
     'en':
-        'The hilal is the first crescent visible after conjunction, at sunset. Sighting the hilal marks the start of a new month in the Islamic calendar; the app shows the two possible days.',
+        'The hilal is the first thin crescent visible after conjunction, usually the next day at sunset. It marks the start of the Islamic month. In this app, the Crescent (sighting) row always shows the two days after the current month\'s conjunction, which are the sighting-attempt days.',
     'fr':
-        'Le hilal est le premier croissant visible après la conjonction, au coucher du soleil. Son observation marque le début d’un nouveau mois du calendrier islamique ; l’app montre les deux jours possibles.',
+        'Le hilal est le premier fin croissant visible après la conjonction, généralement le lendemain, au coucher du Soleil. Il marque le début du mois islamique. Dans cette application, la ligne Croissant (observation) montre toujours les deux jours après la conjonction du mois en cours, qui sont les jours de tentative d\'observation.',
     'de':
-        'Der Hilal ist die erste sichtbare Sichel nach der Konjunktion, bei Sonnenuntergang. Seine Sichtung markiert den Beginn eines neuen Monats im islamischen Kalender; die App zeigt die zwei möglichen Tage.',
+        'Der Hilal ist die erste dünne Sichel, die nach der Konjunktion sichtbar wird, meist am nächsten Tag bei Sonnenuntergang. Er markiert den Beginn des islamischen Monats. In dieser App zeigt die Zeile Sichel (Sichtung) immer die zwei Tage nach der Konjunktion des aktuellen Monats, also die Tage des Sichtungsversuchs.',
     'ar':
-        'الهلال هو أول هلال مرئي بعد الاقتران، عند غروب الشمس. رؤية الهلال تعلن بداية شهر جديد في التقويم الهجري؛ ويعرض التطبيق اليومين المحتملين للرؤية.',
+        'الهلال هو أول هلال رفيع يُرى بعد الاقتران، عادة في اليوم التالي عند غروب الشمس. وهو يعلّم بداية الشهر الإسلامي. في هذا التطبيق، يعرض سطر الهلال المتزايد (الرؤية) دائمًا اليومين التاليين لاقتران الشهر الحالي، وهما يوما محاولة الرؤية.',
     'fa':
-        'هلال نخستین هلال قابل مشاهده پس از اقتران، هنگام غروب خورشید است. رؤیت هلال آغاز ماه تازه در تقویم اسلامی است؛ برنامه دو روز ممکن را نشان می‌دهد.',
+        'هلال نخستین هلال باریکی است که پس از مقارنه دیده می‌شود، معمولاً روز بعد هنگام غروب خورشید. آغاز ماه اسلامی را نشان می‌دهد. در این برنامه، ردیف هلال افزاینده (رؤیت) همیشه دو روز پس از مقارنه ماه جاری را نشان می‌دهد که روزهای تلاش برای رؤیت‌اند.',
     'ur':
-        'ہلال اقتران کے بعد نظر آنے والا پہلا چاند ہے، غروبِ آفتاب کے وقت۔ ہلال کا مشاہدہ اسلامی تقویم میں نئے مہینے کے آغاز کی نشاندہی کرتا ہے؛ ایپ مشاہدے کے دو ممکنہ دن دکھاتی ہے۔',
+        'ہلال اجتماع کے بعد نظر آنے والا پہلا باریک ہلال ہے، عموماً اگلے دن غروبِ آفتاب کے وقت۔ یہ اسلامی مہینے کے آغاز کی نشانی ہے۔ اس ایپ میں ہلال (مشاہدہ) والی سطر ہمیشہ موجودہ مہینے کے اجتماع کے بعد کے دو دن دکھاتی ہے، جو مشاہدے کی کوشش کے دن ہیں۔',
     'hi':
-        'हिलाल युति के बाद सूर्यास्त के समय दिखाई देने वाला पहला बढ़ता चाँद है। हिलाल का दर्शन इस्लामी कैलेंडर में नए महीने की शुरुआत का प्रतीक है; ऐप दर्शन के दो संभावित दिन दिखाता है।',
+        'हिलाल संयुति के बाद दिखाई देने वाला पहला पतला नवचंद्र है, आमतौर पर अगले दिन सूर्यास्त के समय। यह इस्लामी महीने की शुरुआत का प्रतीक है। इस ऐप में नवचंद्र (दर्शन) वाली पंक्ति हमेशा वर्तमान महीने की संयुति के बाद के दो दिन दिखाती है, जो दर्शन के प्रयास के दिन हैं।',
     'bn':
-        'হিলাল হল সংযোগের পর সূর্যাস্তের সময় দেখা যায় এমন প্রথম বর্ধমান চাঁদ। হিলালের দর্শন ইসলামী বর্ষপঞ্জিতে নতুন মাসের সূচনা নির্দেশ করে; অ্যাপ দর্শনের দুটি সম্ভাব্য দিন দেখায়।',
+        'হিলাল হলো সংযোগের পরে দেখা যাওয়া প্রথম সরু নতুন চাঁদ, সাধারণত পরের দিন সূর্যাস্তের সময়। এটি ইসলামি মাসের শুরু নির্দেশ করে। এই অ্যাপে নতুন চাঁদ (দর্শন) সারিটি সবসময় বর্তমান মাসের সংযোগের পরের দুই দিন দেখায়, যেগুলো দর্শনের চেষ্টার দিন।',
     'ps':
-        'هلال د اقتران وروسته د لمر لوېدو پر مهال لیدل کېدونکې لومړۍ هلال ده۔ د هلال مشاهده د اسلامي تقویم کې د نوي میاشتې پیل په نښه کوي؛ اپ د مشاهدې دوې ممکنه ورځې ښيي۔',
+        'هلال له اجتماع وروسته لومړی نری هلال دی چې لیدل کېږي، معمولاً بله ورځ د لمر لوېدو پر مهال۔ دا د اسلامي میاشتې پیل نښه کوي۔ په دې اپ کې د هلال (لیدنه) کرښه تل د اوسنۍ میاشتې له اجتماع وروسته دوه ورځې ښیي، چې د لیدنې د هڅې ورځې دي۔',
     'id':
-        'Hilal adalah bulan sabit pertama yang terlihat setelah konjungsi, saat matahari terbenam. Pengamatan hilal menandai awal bulan baru dalam kalender Islam; aplikasi menunjukkan dua hari yang mungkin untuk pengamatan.',
+        'Hilal adalah Bulan sabit tipis pertama yang terlihat setelah konjungsi, biasanya keesokan harinya saat matahari terbenam. Ia menandai awal bulan Islam. Di aplikasi ini, baris Hilal (rukyat) selalu menampilkan dua hari setelah konjungsi bulan berjalan, yang merupakan hari-hari upaya rukyat.',
     'tr':
-        'Hilal, kavuşumdan sonra gün batımında görülen ilk hilaldir. Hilal\'in görülmesi, İslami takvimde yeni bir ayın başlangıcını işaret eder; uygulama gözlem için iki olası günü gösterir.',
+        'Hilal, kavuşumdan sonra görülen ilk ince hilaldir, genellikle ertesi gün gün batımında. İslami ayın başlangıcını işaret eder. Bu uygulamada Hilal (gözlem) satırı her zaman geçerli ayın kavuşumundan sonraki iki günü gösterir; bunlar gözlem denemesi günleridir.',
     'ru':
-        'Хиляль — это первый серп, видимый после соединения, на закате. Наблюдение хиляля знаменует начало нового месяца в исламском календаре; приложение показывает два возможных дня наблюдения.',
+        'Хиляль — это первый тонкий серп, видимый после соединения, обычно на следующий день на закате. Он знаменует начало исламского месяца. В этом приложении строка «Хиляль (наблюдение)» всегда показывает два дня после соединения текущего месяца — дни попытки наблюдения.',
   },
   // Método de observação do Urjoon Al-Qadeem (Allyson, 2026-12-11):
   // a Lua velha observada de manhã ajuda a estimar a aproximação da
@@ -2237,198 +2405,198 @@ const Map<String, Map<String, String>> appStrings = {
   'faqUrjoonTitle': {
     'pt': 'O que é o método de observação do Urjoon Al-Qadeem?',
     'es': '¿Qué es el método de observación del Urjoon Al-Qadeem?',
-    'it': 'Che cos’è il metodo di osservazione dell’Urjoon Al-Qadeem?',
+    'it': 'Che cos\'è il metodo di osservazione dell\'Urjoon Al-Qadeem?',
     'en': 'What is the Urjoon Al-Qadeem observation method?',
-    'fr': 'Qu’est-ce que la méthode d’observation de l’Urjoon Al-Qadeem ?',
+    'fr': 'Qu\'est-ce que la méthode d\'observation de l\'Urjoon Al-Qadeem ?',
     'de': 'Was ist die Beobachtungsmethode des Urjoon Al-Qadeem?',
-    'ar': 'ما هي طريقة رصد العرجون القديم؟',
-    'fa': 'روش رصد عرجون قدیم چیست؟',
+    'ar': 'ما طريقة رصد العُرْجُون الْقَدِيم؟',
+    'fa': 'روش رؤیت عرجون قدیم چیست؟',
     'ur': 'عرجون القدیم کے مشاہدے کا طریقہ کیا ہے؟',
-    'hi': 'उरजून अल-क़दीम के अवलोकन की विधि क्या है?',
+    'hi': 'उर्जून अल-क़दीम के अवलोकन की विधि क्या है?',
     'bn': 'উরজুন আল-কাদিম পর্যবেক্ষণের পদ্ধতি কী?',
-    'ps': 'د عرجون القدیم د مشاهدې طریقه څه ده؟',
+    'ps': 'د عرجون القدیم د لیدنې طریقه څه ده؟',
     'id': 'Apa metode pengamatan Urjoon Al-Qadeem?',
-    'tr': 'Urjoon Al-Qadeem gözlem yöntemi nedir?',
-    'ru': 'Что такое метод наблюдения Урджун аль-кадим?',
+    'tr': 'Urcun el-kadim gözlem yöntemi nedir?',
+    'ru': 'Что такое метод наблюдения за Урджун аль-кадим?',
   },
   'faqUrjoonBody': {
     'pt':
-        'O Urjoon Al-Qadeem é a Lua velha: o último crescente minguante visível de manhã, no horizonte leste, antes do nascer do sol e da conjunção. Observá-lo nas últimas manhãs do mês ajuda a estimar quanto falta para a conjunção e, assim, indicar quando procurar o hilal e quando o mês seguinte deve começar. É um sinal de preparação: a confirmação continua sendo o avistamento do hilal ao pôr do sol.',
+        'Urjoon al-qadeem é o último crescente minguante, bem fino e curvo como um ramo velho de tamareira, visível de manhã no horizonte leste, antes do nascer do sol, nos últimos dias do mês lunar. No método de observação, acompanha-se esse crescente manhã após manhã: quando ele deixa de ser visto, sabe-se que a conjunção está próxima; depois dela, procura-se o novo hilal ao pôr do sol, no horizonte oeste. Assim, o urjoon serve como sinal antecipado do fim do mês e ajuda a preparar a observação do hilal, que marca o início do mês seguinte.',
     'es':
-        'El Urjoon Al-Qadeem es la Luna vieja: la última luna menguante visible por la mañana, en el horizonte oriental, antes de la salida del Sol y de la conjunción. Observarla en las últimas mañanas del mes ayuda a estimar cuánto falta para la conjunción e indicar así cuándo buscar el hilal y cuándo debería comenzar el mes siguiente. Es una señal de preparación: la confirmación sigue siendo el avistamiento del hilal al atardecer.',
+        'El urjoon al-qadeem es el último creciente menguante, muy fino y curvo como una rama vieja de palmera, visible por la mañana en el horizonte oriental, antes del amanecer, en los últimos días del mes lunar. En el método de observación, se sigue ese creciente mañana tras mañana: cuando deja de verse, se sabe que la conjunción está cerca; después de ella, se busca el nuevo hilal al atardecer, en el horizonte occidental. Así, el urjoon sirve como señal anticipada del fin del mes y ayuda a preparar la observación del hilal, que marca el inicio del mes siguiente.',
     'it':
-        'L’Urjoon Al-Qadeem è la Luna vecchia: l’ultima falce calante visibile al mattino, sull’orizzonte orientale, prima dell’alba e della congiunzione. Osservarla nelle ultime mattine del mese aiuta a stimare quanto manca alla congiunzione e quindi a indicare quando cercare l’hilal e quando dovrebbe iniziare il mese successivo. È un segnale di preparazione: la conferma resta l’avvistamento dell’hilal al tramonto.',
+        'L\'urjoon al-qadeem è l\'ultima falce calante, molto sottile e curva come un vecchio ramo di palma, visibile al mattino sull\'orizzonte orientale, prima dell\'alba, negli ultimi giorni del mese lunare. Nel metodo di osservazione, si segue quella falce mattina dopo mattina: quando non si vede più, si sa che la congiunzione è vicina; dopo di essa, si cerca il nuovo hilal al tramonto, sull\'orizzonte occidentale. Così l\'urjoon serve da segnale anticipato della fine del mese e aiuta a preparare l\'osservazione dell\'hilal, che segna l\'inizio del mese successivo.',
     'en':
-        'Urjoon Al-Qadeem is the old Moon: the last waning crescent visible in the morning, on the eastern horizon, before sunrise and conjunction. Observing it on the last mornings of the month helps estimate how long remains until conjunction, indicating when to look for the hilal and when the next month should begin. It is a sign to prepare: confirmation still comes from sighting the hilal at sunset.',
+        'Urjoon al-qadeem is the last waning crescent, very thin and curved like an old palm stalk, visible in the morning on the eastern horizon, before sunrise, in the last days of the lunar month. In this observation method, that crescent is followed morning after morning: when it can no longer be seen, conjunction is known to be near; after it, the new hilal is sought at sunset, on the western horizon. The urjoon thus serves as an early sign of the month\'s end and helps prepare for observing the hilal, which marks the start of the next month.',
     'fr':
-        'L’Urjoon Al-Qadeem est la vieille Lune : le dernier croissant décroissant visible le matin, sur l’horizon oriental, avant le lever du Soleil et la conjonction. L’observer lors des derniers matins du mois aide à estimer le temps restant avant la conjonction, et donc à indiquer quand chercher le hilal et quand le mois suivant devrait commencer. C’est un signe de préparation : la confirmation reste l’observation du hilal au coucher du Soleil.',
+        'L\'urjoon al-qadeem est le dernier croissant décroissant, très fin et courbé comme une vieille branche de palmier, visible le matin sur l\'horizon oriental, avant le lever du soleil, dans les derniers jours du mois lunaire. Dans cette méthode d\'observation, on suit ce croissant matin après matin : lorsqu\'on ne le voit plus, on sait que la conjonction est proche ; après elle, on cherche le nouveau hilal au coucher du soleil, sur l\'horizon occidental. L\'urjoon sert ainsi de signe annonciateur de la fin du mois et aide à préparer l\'observation du hilal, qui marque le début du mois suivant.',
     'de':
-        'Der Urjoon Al-Qadeem ist der alte Mond: die letzte abnehmende Sichel, die morgens am östlichen Horizont vor Sonnenaufgang und Konjunktion sichtbar ist. Sie an den letzten Morgen des Monats zu beobachten, hilft einzuschätzen, wie lange es noch bis zur Konjunktion dauert, und zeigt so an, wann der Hilal gesucht werden sollte und wann der nächste Monat beginnen dürfte. Es ist ein Zeichen zur Vorbereitung: Die Bestätigung bleibt die Sichtung des Hilal bei Sonnenuntergang.',
+        'Urjoon al-qadeem ist die letzte abnehmende Sichel, sehr dünn und gebogen wie ein alter Palmzweig, die in den letzten Tagen des Mondmonats morgens vor Sonnenaufgang am östlichen Horizont sichtbar ist. Bei dieser Beobachtungsmethode verfolgt man diese Sichel Morgen für Morgen: Wenn sie nicht mehr zu sehen ist, weiß man, dass die Konjunktion nahe ist; danach sucht man den neuen Hilal bei Sonnenuntergang am westlichen Horizont. So dient der Urjoon als frühes Zeichen für das Monatsende und hilft, die Beobachtung des Hilal vorzubereiten, der den Beginn des nächsten Monats markiert.',
     'ar':
-        'العرجون القديم هو القمر القديم: آخر هلال متناقص يُرى صباحًا في الأفق الشرقي قبل شروق الشمس والاقتران. رصده في أواخر صباحات الشهر يساعد على تقدير ما تبقى حتى الاقتران، وبذلك يشير إلى وقت البحث عن الهلال ومتى يُتوقع أن يبدأ الشهر التالي. إنه علامة للاستعداد، أما التأكيد فيبقى رؤية الهلال عند غروب الشمس.',
+        'العرجون القديم هو آخر هلال متناقص، رفيع جدًا ومنحنٍ كغصن نخلة قديم، يُرى صباحًا في الأفق الشرقي قبل شروق الشمس في الأيام الأخيرة من الشهر القمري. وفي طريقة الرصد هذه يُتابَع هذا الهلال صباحًا بعد صباح: فإذا لم يعد يُرى، عُرف أن الاقتران قريب؛ وبعده يُبحث عن الهلال الجديد عند غروب الشمس في الأفق الغربي. وهكذا يكون العرجون علامة مبكرة على نهاية الشهر ويساعد على الاستعداد لرصد الهلال الذي يبدأ به الشهر التالي.',
     'fa':
-        'عرجون قدیم همان ماه کهنه است: آخرین هلال کاهنده که صبح، در افق شرقی، پیش از طلوع خورشید و اقتران دیده می‌شود. رصد آن در صبح‌های پایانی ماه کمک می‌کند زمان باقی‌مانده تا اقتران برآورد شود و در نتیجه مشخص شود چه زمانی باید هلال را جست‌وجو کرد و ماه بعد احتمالاً چه زمانی آغاز می‌شود. این نشانه‌ای برای آمادگی است؛ تأیید نهایی همچنان رؤیت هلال هنگام غروب خورشید است.',
+        'عرجون قدیم آخرین هلال کاهنده است، بسیار باریک و خمیده مانند شاخهٔ کهنهٔ نخل، که در روزهای پایانی ماه قمری، صبح‌ها در افق شرقی و پیش از طلوع خورشید دیده می‌شود. در این روش رؤیت، آن هلال صبح‌به‌صبح دنبال می‌شود: وقتی دیگر دیده نشود، معلوم می‌شود مقارنه نزدیک است؛ پس از آن، هلال جدید هنگام غروب خورشید در افق غربی جست‌وجو می‌شود. بدین‌سان عرجون نشانهٔ زودهنگام پایان ماه است و به آماده‌شدن برای رؤیت هلالی کمک می‌کند که آغاز ماه بعدی را مشخص می‌کند.',
     'ur':
-        'عرجون القدیم پرانا چاند ہے: آخری گھٹتا ہوا ہلال جو صبح مشرقی افق پر طلوعِ آفتاب اور اقتران سے پہلے نظر آتا ہے۔ مہینے کی آخری صبحوں میں اس کا مشاہدہ اقتران تک باقی وقت کا اندازہ لگانے میں مدد دیتا ہے، اور اس طرح اشارہ کرتا ہے کہ ہلال کب تلاش کیا جائے اور اگلا مہینہ کب شروع ہونا چاہیے۔ یہ تیاری کی علامت ہے: تصدیق بدستور غروبِ آفتاب کے وقت ہلال کے مشاہدے سے ہوتی ہے۔',
+        'عرجون القدیم آخری گھٹتا ہوا ہلال ہے، بہت باریک اور کھجور کی پرانی شاخ کی طرح خمیدہ، جو قمری مہینے کے آخری دنوں میں صبح سورج نکلنے سے پہلے مشرقی افق پر نظر آتا ہے۔ مشاہدے کے اس طریقے میں اس ہلال کو صبح بہ صبح دیکھا جاتا ہے: جب وہ نظر آنا بند ہو جائے تو معلوم ہو جاتا ہے کہ اجتماع قریب ہے؛ اس کے بعد نیا ہلال غروب آفتاب کے وقت مغربی افق پر تلاش کیا جاتا ہے۔ یوں عرجون مہینے کے اختتام کی پیشگی علامت بنتا ہے اور اس ہلال کے مشاہدے کی تیاری میں مدد دیتا ہے جس سے اگلا مہینہ شروع ہوتا ہے۔',
     'hi':
-        'उरजून अल-क़दीम बूढ़ा चाँद है: अंतिम घटता हुआ अर्धचंद्र जो सुबह पूर्वी क्षितिज पर सूर्योदय और युति से पहले दिखाई देता है। महीने की अंतिम सुबहों में इसका अवलोकन करने से युति तक बचा समय अनुमानित करने में मदद मिलती है, जिससे पता चलता है कि हिलाल कब खोजा जाए और अगला महीना कब शुरू होना चाहिए। यह तैयारी का संकेत है: पुष्टि फिर भी सूर्यास्त के समय हिलाल के दर्शन से होती है।',
+        'उर्जून अल-क़दीम अंतिम घटता हुआ नवचंद्र है, बहुत पतला और खजूर की पुरानी टहनी की तरह मुड़ा हुआ, जो चंद्र मास के अंतिम दिनों में सुबह सूर्योदय से पहले पूर्वी क्षितिज पर दिखाई देता है। अवलोकन की इस विधि में उस नवचंद्र को हर सुबह देखा जाता है: जब वह दिखाई देना बंद हो जाए, तो पता चलता है कि संयुति निकट है; उसके बाद नया हिलाल सूर्यास्त के समय पश्चिमी क्षितिज पर खोजा जाता है। इस प्रकार उर्जून महीने के अंत का अग्रिम संकेत बनता है और उस हिलाल के अवलोकन की तैयारी में मदद करता है जिससे अगला महीना शुरू होता है।',
     'bn':
-        'উরজুন আল-কাদিম হলো বুড়ো চাঁদ: শেষ ক্ষয়মান চাঁদ যা সকালে পূর্ব দিগন্তে সূর্যোদয় ও সংযোগের আগে দেখা যায়। মাসের শেষ সকালগুলোতে এটি পর্যবেক্ষণ করলে সংযোগ পর্যন্ত কতটা সময় বাকি আছে তা অনুমান করা যায়, ফলে কখন হিলাল খুঁজতে হবে এবং পরের মাস কখন শুরু হওয়ার কথা তা বোঝা যায়। এটি প্রস্তুতির একটি লক্ষণ: নিশ্চিতকরণ এখনও সূর্যাস্তের সময় হিলাল দর্শনের মাধ্যমেই হয়।',
+        'উরজুন আল-কাদিম হলো শেষ ক্ষয়িষ্ণু চাঁদ, খুব সরু ও খেজুরের পুরনো ডালের মতো বাঁকা, যা চান্দ্র মাসের শেষ দিনগুলোতে সকালে সূর্যোদয়ের আগে পূর্ব দিগন্তে দেখা যায়। পর্যবেক্ষণের এই পদ্ধতিতে সেই চাঁদকে প্রতিদিন সকালে অনুসরণ করা হয়: যখন তা আর দেখা যায় না, তখন বোঝা যায় সংযোগ কাছাকাছি; এরপর নতুন হিলাল সূর্যাস্তের সময় পশ্চিম দিগন্তে খোঁজা হয়। এভাবে উরজুন মাসের শেষের আগাম লক্ষণ হয়ে ওঠে এবং সেই হিলাল পর্যবেক্ষণের প্রস্তুতিতে সাহায্য করে, যা পরের মাসের শুরু নির্দেশ করে।',
     'ps':
-        'عرجون القدیم زړه سپوږمۍ ده: وروستی کمېدونکی هلال چې سهار په ختیځ افق کې د لمر له راختلو او اقتران مخکې لیدل کېږي۔ د میاشتې په وروستیو سهارونو کې د هغه مشاهده مرسته کوي چې تر اقتران پورې پاتې وخت اټکل شي، او په دې توګه ښيي چې هلال کله ولټول شي او راتلونکې میاشت باید کله پیل شي۔ دا د چمتووالي نښه ده: تایید لا هم د لمر لوېدو پر مهال د هلال په مشاهده کېږي۔',
+        'عرجون القدیم وروستی کمېدونکی هلال دی، ډېر نری او د کجورې د زړې څانګې په څېر کږ، چې د قمري میاشتې په وروستیو ورځو کې سهار له لمر ختو مخکې په ختیځ افق کې لیدل کېږي. د لیدنې په دې طریقه کې هغه هلال هر سهار څارل کېږي: کله چې نور ونه لیدل شي، معلومېږي چې اجتماع نږدې دی؛ له هغه وروسته نوی هلال د لمر لوېدو پر مهال په لوېدیځ افق کې لټول کېږي. په دې توګه عرجون د میاشتې د پای مخکېنۍ نښه ګرځي او د هغه هلال لیدنې ته په چمتووالي کې مرسته کوي چې راتلونکې میاشت پیلوي.',
     'id':
-        'Urjoon Al-Qadeem adalah Bulan tua: sabit menyusut terakhir yang terlihat pada pagi hari di ufuk timur, sebelum matahari terbit dan konjungsi. Mengamatinya pada pagi-pagi terakhir bulan membantu memperkirakan berapa lama lagi hingga konjungsi, sehingga menunjukkan kapan hilal perlu dicari dan kapan bulan berikutnya seharusnya dimulai. Ini adalah tanda untuk bersiap: konfirmasi tetap berasal dari pengamatan hilal saat matahari terbenam.',
+        'Urjoon al-qadeem adalah hilal akhir yang menyusut, sangat tipis dan melengkung seperti tangkai kurma tua, yang terlihat pada pagi hari di ufuk timur, sebelum matahari terbit, pada hari-hari terakhir bulan kamariah. Dalam metode pengamatan ini, hilal itu diikuti pagi demi pagi: ketika ia tidak lagi terlihat, diketahui bahwa konjungsi sudah dekat; setelah itu, hilal baru dicari saat matahari terbenam, di ufuk barat. Dengan demikian, urjoon menjadi tanda awal berakhirnya bulan dan membantu persiapan pengamatan hilal, yang menandai awal bulan berikutnya.',
     'tr':
-        'Urjoon Al-Qadeem yaşlı Ay’dır: sabah doğu ufkunda, gün doğumundan ve kavuşumdan önce görülen son küçülen hilaldir. Ayın son sabahlarında onu gözlemlemek, kavuşuma ne kadar kaldığını tahmin etmeye yardımcı olur; böylece hilalin ne zaman aranacağını ve sonraki ayın ne zaman başlaması gerektiğini gösterir. Bu bir hazırlık işaretidir: onay yine gün batımında hilalin görülmesiyle olur.',
+        'Urcun el-kadim, son azalan hilaldir; çok ince ve yaşlı bir hurma dalı gibi kıvrımlıdır, kameri ayın son günlerinde sabah güneş doğmadan önce doğu ufkunda görülür. Bu gözlem yönteminde o hilal her sabah izlenir: artık görülmediğinde kavuşumun yakın olduğu anlaşılır; ondan sonra yeni hilal gün batımında batı ufkunda aranır. Böylece urcun, ayın bitişinin erken işareti olur ve sonraki ayı başlatan hilalin gözlemine hazırlanmaya yardımcı olur.',
     'ru':
-        'Урджун аль-кадим — это старая Луна: последний убывающий серп, видимый утром на восточном горизонте перед восходом Солнца и соединением. Наблюдение его в последние утра месяца помогает оценить, сколько времени осталось до соединения, и тем самым указать, когда искать хиляль и когда должен начаться следующий месяц. Это знак подготовки: подтверждение по-прежнему даёт наблюдение хиляля на закате.',
+        'Урджун аль-кадим — это последний убывающий серп, очень тонкий и изогнутый, как старый пальмовый стебель, видимый утром на восточном горизонте, перед восходом Солнца, в последние дни лунного месяца. При этом методе наблюдения за этим серпом следят утро за утром: когда он перестаёт быть виден, становится ясно, что соединение близко; после него новый хиляль ищут на закате, на западном горизонте. Так урджун служит ранним признаком конца месяца и помогает подготовиться к наблюдению хиляля, который отмечает начало следующего месяца.',
   },
   'faqMapTitle': {
-    'pt': 'Como funciona o mapa',
-    'es': 'Cómo funciona el mapa',
-    'it': 'Come funziona la mappa',
-    'en': 'How the map works',
-    'fr': 'Comment fonctionne la carte',
-    'de': 'Wie die Karte funktioniert',
-    'ar': 'كيف تعمل الخريطة',
-    'fa': 'نقشه چگونه کار می‌کند',
-    'ur': 'نقشہ کیسے کام کرتا ہے',
-    'hi': 'मानचित्र कैसे काम करता है',
-    'bn': 'মানচিত্র কীভাবে কাজ করে',
-    'ps': 'نقشه څنګه کار کوي',
-    'id': 'Cara kerja peta',
-    'tr': 'Harita nasıl çalışır',
-    'ru': 'Как работает карта',
+    'pt': 'Como funciona o mapa de visibilidade?',
+    'es': '¿Cómo funciona el mapa de visibilidad?',
+    'it': 'Come funziona la mappa di visibilità?',
+    'en': 'How does the visibility map work?',
+    'fr': 'Comment fonctionne la carte de visibilité ?',
+    'de': 'Wie funktioniert die Sichtbarkeitskarte?',
+    'ar': 'كيف تعمل خريطة الرؤية؟',
+    'fa': 'نقشه رؤیت چگونه کار می‌کند؟',
+    'ur': 'رویت کا نقشہ کیسے کام کرتا ہے؟',
+    'hi': 'दृश्यता मानचित्र कैसे काम करता है?',
+    'bn': 'দৃশ্যমানতার মানচিত্র কীভাবে কাজ করে?',
+    'ps': 'د لیدو نقشه څنګه کار کوي؟',
+    'id': 'Bagaimana cara kerja peta visibilitas?',
+    'tr': 'Görünürlük haritası nasıl çalışır?',
+    'ru': 'Как работает карта видимости?',
   },
   'faqMapBody': {
     'pt':
-        'O mapa mostra, para o mês escolhido, onde o crescente pode ser visto na noite do avistamento: fácil a olho nu, com ajuda óptica ou não visível. Dê zoom e arraste para explorar; o botão de setas restaura o enquadramento completo.',
+        'Na aba Mapa, escolha o mês islâmico, o ano hijri e a noite de observação (dia da conjunção, dia seguinte ou dois dias depois). O app calcula, para cada região do mundo, as condições do crescente no pôr do sol local e pinta o mapa por zonas, da visão fácil a olho nu até onde a Lua já se pôs ou a conjunção ainda não ocorreu. Você pode aproximar, arrastar, restaurar o enquadramento e baixar o mapa.',
     'es':
-        'El mapa muestra, para el mes elegido, dónde puede verse la luna creciente en la noche del avistamiento: a simple vista, con ayuda óptica o no visible. Acerca y arrastra para explorar; el botón de flechas restablece la vista completa.',
+        'En la pestaña Mapa, elige el mes islámico, el año hijri y la noche de observación (día de la conjunción, día siguiente o dos días después). La app calcula, para cada región del mundo, las condiciones del creciente a la puesta del Sol local y pinta el mapa por zonas, desde la visión fácil a simple vista hasta donde la Luna ya se puso o la conjunción aún no ocurrió. Puedes acercar, arrastrar, restablecer el encuadre y descargar el mapa.',
     'it':
-        'La mappa mostra, per il mese scelto, dove la falce può essere vista la sera dell’avvistamento: a occhio nudo, con aiuto ottico o non visibile. Ingrandisci e trascina per esplorare; il pulsante con le frecce ripristina la vista completa.',
+        'Nella scheda Mappa, scegli il mese islamico, l\'anno hijri e la sera di osservazione (giorno della congiunzione, giorno dopo o due giorni dopo). L\'app calcola, per ogni regione del mondo, le condizioni del crescente al tramonto locale e colora la mappa per zone, dalla visione facile a occhio nudo fino a dove la Luna è già tramontata o la congiunzione non è ancora avvenuta. Puoi ingrandire, trascinare, reimpostare la vista e scaricare la mappa.',
     'en':
-        'The map shows, for the chosen month, where the crescent can be seen on the sighting night: easily with the naked eye, with optical aid, or not visible. Zoom and drag to explore; the arrows button restores the full view.',
+        'In the Map tab, choose the Islamic month, the Hijri year and the sighting evening (day of conjunction, day after, or two days after). The app computes, for each region of the world, the crescent\'s conditions at local sunset and paints the map in zones, from easy naked-eye sighting to where the Moon has already set or the conjunction has not yet happened. You can zoom, drag, reset the view and download the map.',
     'fr':
-        'La carte montre, pour le mois choisi, où le croissant peut être vu le soir de l’observation : facilement à l’œil nu, avec une aide optique ou non visible. Zoomez et glissez pour explorer ; le bouton fléché rétablit la vue complète.',
+        'Dans l\'onglet Carte, choisissez le mois islamique, l\'année hijri et le soir d\'observation (jour de la conjonction, lendemain ou deux jours après). L\'application calcule, pour chaque région du monde, les conditions du croissant au coucher du Soleil local et colore la carte par zones, de la vision facile à l\'œil nu jusqu\'aux endroits où la Lune est déjà couchée ou où la conjonction n\'a pas encore eu lieu. Vous pouvez zoomer, faire glisser, réinitialiser la vue et télécharger la carte.',
     'de':
-        'Die Karte zeigt für den gewählten Monat, wo die Sichel in der Sichtungsnacht zu sehen ist: leicht mit bloßem Auge, mit optischen Hilfsmitteln oder gar nicht. Zoomen und ziehen Sie zum Erkunden; die Pfeiltaste stellt die Gesamtansicht wieder her.',
+        'Wähle im Reiter Karte den islamischen Monat, das Hijri-Jahr und den Sichtungsabend (Tag der Konjunktion, Tag danach oder zwei Tage danach). Die App berechnet für jede Weltregion die Bedingungen der Sichel beim örtlichen Sonnenuntergang und färbt die Karte in Zonen, von leicht mit bloßem Auge sichtbar bis dorthin, wo der Mond schon untergegangen ist oder die Konjunktion noch nicht stattgefunden hat. Du kannst zoomen, ziehen, die Ansicht zurücksetzen und die Karte herunterladen.',
     'ar':
-        'تُظهر الخريطة، للشهر المختار، أين يمكن رؤية الهلال ليلة الرؤية: بسهولة بالعين المجردة، أو بالوسائل البصرية، أو غير مرئي. كبّر واسحب للاستكشاف؛ وزر الأسهم يعيد العرض الكامل.',
+        'في تبويب الخريطة، اختر الشهر الإسلامي والسنة الهجرية ومساء الرؤية (يوم الاقتران أو اليوم التالي أو بعد يومين). يحسب التطبيق لكل منطقة في العالم ظروف الهلال عند غروب الشمس المحلي ويلوّن الخريطة بمناطق، من الرؤية السهلة بالعين المجردة إلى حيث غرب القمر أو لم يحدث الاقتران بعد. يمكنك التكبير والسحب وإعادة تعيين العرض وتنزيل الخريطة.',
     'fa':
-        'نقشه برای ماه انتخاب‌شده نشان می‌دهد هلال در شب رؤیت کجا دیده می‌شود: به‌راحتی با چشم غیرمسلح، با ابزار نوری، یا دیده نمی‌شود. برای کاوش بزرگنمایی کنید و بکشید؛ دکمه پیکان‌ها نمای کامل را بازمی‌گرداند.',
+        'در زبانه نقشه، ماه اسلامی، سال هجری و عصر رؤیت را انتخاب کنید (روز مقارنه، روز بعد یا دو روز بعد). برنامه برای هر منطقه جهان شرایط هلال را هنگام غروب محلی محاسبه می‌کند و نقشه را به نواحی رنگ می‌کند، از رؤیت آسان با چشم غیرمسلح تا جایی که ماه غروب کرده یا مقارنه هنوز رخ نداده است. می‌توانید بزرگ‌نمایی کنید، بکشید، نما را بازنشانی کنید و نقشه را دانلود کنید.',
     'ur':
-        'نقشہ منتخب مہینے کے لیے دکھاتا ہے کہ مشاہدے کی رات کو ہلال کہاں دیکھا جا سکتا ہے: ننگی آنکھ سے آسانی سے، بصری مدد سے، یا بالکل نہیں۔ دریافت کے لیے زوم کریں اور کھینچیں؛ تیر والا بٹن مکمل منظر بحال کرتا ہے۔',
+        'نقشہ والے ٹیب میں اسلامی مہینہ، ہجری سال اور مشاہدے کی شام منتخب کریں (اجتماع کا دن، اگلا دن یا دو دن بعد)۔ ایپ دنیا کے ہر خطے کے لیے مقامی غروبِ آفتاب کے وقت ہلال کے حالات کا حساب لگاتی ہے اور نقشے کو زونز میں رنگتی ہے، ننگی آنکھ سے آسان رویت سے لے کر جہاں چاند غروب ہو چکا ہو یا اجتماع ابھی نہ ہوا ہو۔ آپ زوم کر سکتے ہیں، گھسیٹ سکتے ہیں، منظر بحال کر سکتے ہیں اور نقشہ ڈاؤن لوڈ کر سکتے ہیں۔',
     'hi':
-        'मानचित्र चुने गए महीने के लिए दिखाता है कि दर्शन की रात को हिलाल कहाँ देखा जा सकता है: नंगी आँख से आसानी से, प्रकाशीय सहायता से, या बिल्कुल नहीं। खोजने के लिए ज़ूम करें और खींचें; तीर वाला बटन पूरा दृश्य बहाल करता है।',
+        'मानचित्र टैब में इस्लामी महीना, हिजरी वर्ष और अवलोकन की शाम चुनें (संयुति का दिन, अगला दिन या दो दिन बाद)। ऐप दुनिया के हर क्षेत्र के लिए स्थानीय सूर्यास्त पर नवचंद्र की स्थितियों की गणना करता है और मानचित्र को क्षेत्रों में रंगता है, नंगी आँखों से आसान दर्शन से लेकर वहाँ तक जहाँ चंद्रमा अस्त हो चुका हो या संयुति अभी न हुई हो। आप ज़ूम कर सकते हैं, खींच सकते हैं, दृश्य रीसेट कर सकते हैं और मानचित्र डाउनलोड कर सकते हैं।',
     'bn':
-        'মানচিত্র নির্বাচিত মাসের জন্য দেখায় যে দর্শনের রাতে হিলাল কোথায় দেখা যেতে পারে: খালি চোখে সহজে, আলোকযন্ত্রের সাহায্যে, বা একেবারেই নয়। অন্বেষণের জন্য জুম করুন ও টানুন; তীর চিহ্নিত বোতাম সম্পূর্ণ দৃশ্য ফিরিয়ে আনে।',
+        'মানচিত্র ট্যাবে ইসলামি মাস, হিজরি বছর ও পর্যবেক্ষণের সন্ধ্যা বেছে নিন (সংযোগের দিন, পরের দিন বা দুই দিন পরে)। অ্যাপটি বিশ্বের প্রতিটি অঞ্চলের জন্য স্থানীয় সূর্যাস্তে হিলালের অবস্থা হিসাব করে এবং মানচিত্রটিকে অঞ্চল অনুযায়ী রঙ করে, খালি চোখে সহজ দর্শন থেকে শুরু করে যেখানে চাঁদ অস্ত গেছে বা সংযোগ এখনো ঘটেনি সেখানে পর্যন্ত। আপনি জুম করতে, টেনে সরাতে, দৃশ্য রিসেট করতে ও মানচিত্র ডাউনলোড করতে পারেন।',
     'ps':
-        'نقشه د ټاکلې میاشتې لپاره ښيي چې د مشاهدې شپه هلال چېرته لیدل کېدای شي: په سترګو په اسانۍ، په بصري مرسته، یا هېڅ نه۔ د سپړلو لپاره زوم وکړئ او راکاږئ؛ د غشو تڼۍ بشپړ لید بېرته راګرځوي۔',
+        'په نقشه ټب کې اسلامي میاشت، هجري کال او د لیدنې ماښام وټاکئ (د اجتماع ورځ، بله ورځ یا دوه ورځې وروسته)۔ اپ د نړۍ د هرې سیمې لپاره د ځایي لمر لوېدو پر مهال د هلال شرایط محاسبه کوي او نقشه په زونونو رنګوي، په لوڅو سترګو له اسانه لیدنې تر هغه ځایه چې سپوږمۍ لوېدلې وي یا اجتماع لا نه وي شوی۔ تاسو لویولای، کشولای، لید بحالولای او نقشه ښکته کولای شئ۔',
     'id':
-        'Peta menunjukkan, untuk bulan yang dipilih, di mana bulan sabit dapat dilihat pada malam pengamatan: dengan mudah dengan mata telanjang, dengan bantuan optik, atau tidak terlihat. Perbesar dan geser untuk menjelajah; tombol panah memulihkan tampilan penuh.',
+        'Di tab Peta, pilih bulan Islam, tahun Hijriah, dan malam pengamatan (hari konjungsi, hari berikutnya, atau dua hari setelahnya). Aplikasi menghitung, untuk setiap wilayah di dunia, kondisi hilal saat matahari terbenam setempat dan mewarnai peta berdasarkan zona, dari yang mudah dilihat dengan mata telanjang hingga tempat Bulan sudah terbenam atau konjungsi belum terjadi. Anda dapat memperbesar, menggeser, mengatur ulang tampilan, dan mengunduh peta.',
     'tr':
-        'Harita, seçilen ay için hilalin gözlem gecesi nerede görülebileceğini gösterir: çıplak gözle kolayca, optik yardımla ya da hiç görünmez. Keşfetmek için yakınlaştırın ve sürükleyin; ok düğmesi tam görünümü geri yükler.',
+        'Harita sekmesinde İslami ayı, Hicri yılı ve gözlem akşamını seçin (kavuşum günü, ertesi gün veya iki gün sonra). Uygulama, dünyanın her bölgesi için yerel gün batımında hilalin koşullarını hesaplar ve haritayı bölgeler hâlinde boyar: çıplak gözle kolay görülen yerlerden Ay\'ın çoktan battığı veya kavuşumun henüz gerçekleşmediği yerlere kadar. Yakınlaştırabilir, sürükleyebilir, görünümü sıfırlayabilir ve haritayı indirebilirsiniz.',
     'ru':
-        'Карта показывает для выбранного месяца, где серп можно увидеть в ночь наблюдения: легко невооружённым глазом, с помощью оптики или не видно. Масштабируйте и перетаскивайте, чтобы исследовать; кнопка со стрелками возвращает полный обзор.',
+        'Во вкладке «Карта» выберите исламский месяц, год хиджры и вечер наблюдения (день соединения, следующий день или два дня спустя). Приложение вычисляет для каждого региона мира условия хиляля на местном закате и раскрашивает карту по зонам — от лёгкой видимости невооружённым глазом до мест, где Луна уже зашла или соединение ещё не наступило. Можно масштабировать, перетаскивать, сбрасывать вид и скачивать карту.',
   },
   'faqOdehTitle': {
-    'pt': 'O que é o critério Odeh 2006?',
-    'es': '¿Qué es el criterio de Odeh 2006?',
-    'it': 'Che cos’è il criterio Odeh 2006?',
-    'en': 'What is the Odeh 2006 criterion?',
-    'fr': 'Qu’est-ce que le critère d’Odeh 2006 ?',
-    'de': 'Was ist das Odeh-Kriterium 2006?',
-    'ar': 'ما هو معيار عودة 2006؟',
-    'fa': 'معیار عوده ۲۰۰۶ چیست؟',
-    'ur': 'عودہ 2006 کا معیار کیا ہے؟',
-    'hi': 'ओदेह 2006 मानदंड क्या है?',
-    'bn': 'ওদেহ 2006 মানদণ্ড কী?',
-    'ps': 'د اودې 2006 معیار څه دی؟',
-    'id': 'Apa itu kriteria Odeh 2006?',
-    'tr': 'Odeh 2006 kriteri nedir?',
-    'ru': 'Что такое критерий Оде 2006 года?',
+    'pt': 'O que é o critério de Odeh (2006)?',
+    'es': '¿Qué es el criterio de Odeh (2006)?',
+    'it': 'Che cos\'è il criterio di Odeh (2006)?',
+    'en': 'What is the Odeh (2006) criterion?',
+    'fr': 'Qu\'est-ce que le critère d\'Odeh (2006) ?',
+    'de': 'Was ist das Odeh-Kriterium (2006)?',
+    'ar': 'ما معيار عودة (2006)؟',
+    'fa': 'معیار عوده (۲۰۰۶) چیست؟',
+    'ur': 'اودے کا معیار (2006) کیا ہے؟',
+    'hi': 'ओदेह मानदंड (2006) क्या है?',
+    'bn': 'ওদেহ মানদণ্ড (2006) কী?',
+    'ps': 'د اوده معیار (2006) څه دی؟',
+    'id': 'Apa itu kriteria Odeh (2006)?',
+    'tr': 'Odeh kriteri (2006) nedir?',
+    'ru': 'Что такое критерий Оде (2006)?',
   },
   'faqOdehBody': {
     'pt':
-        'O critério Odeh 2006 estima se o crescente pode ser visto a partir da idade da Lua, da altura dela sobre o horizonte e do afastamento em relação ao Sol. É uma previsão aproximada: confirme sempre com a autoridade local.',
+        'É um critério de visibilidade do crescente proposto por Mohammad Odeh, usado neste app. Ele combina a diferença de altura entre a Lua e o Sol no pôr do sol (ARCV) com a largura do crescente (W) na fórmula V = ARCV − (7,1651 − 6,3226·W + 0,7319·W² − 0,1018·W³). Quanto maior o V, mais fácil ver o hilal: V ≥ 5,65 é fácil a olho nu; entre 2 e 5,65 pode precisar de auxílio óptico; entre −0,96 e 2 só é visível com auxílio óptico; abaixo de −0,96 a Lua está acima do horizonte, mas não é visível.',
     'es':
-        'El criterio de Odeh 2006 estima si la luna creciente puede verse a partir de su edad, su altura sobre el horizonte y su separación del Sol. Es una previsión aproximada: confírmela siempre con la autoridad local.',
+        'Es un criterio de visibilidad del creciente propuesto por Mohammad Odeh, usado en esta app. Combina la diferencia de altura entre la Luna y el Sol a la puesta del Sol (ARCV) con el ancho del creciente (W) en la fórmula V = ARCV − (7,1651 − 6,3226·W + 0,7319·W² − 0,1018·W³). Cuanto mayor es V, más fácil es ver el hilal: V ≥ 5,65 es fácil a simple vista; entre 2 y 5,65 puede necesitar ayuda óptica; entre −0,96 y 2 solo es visible con ayuda óptica; por debajo de −0,96 la Luna está sobre el horizonte, pero no es visible.',
     'it':
-        'Il criterio Odeh 2006 stima se la falce può essere vista in base all’età della Luna, alla sua altezza sopra l’orizzonte e alla distanza dal Sole. È una previsione approssimativa: confermare sempre con l’autorità locale.',
+        'È un criterio di visibilità del crescente proposto da Mohammad Odeh, usato in questa app. Combina la differenza di altezza tra Luna e Sole al tramonto (ARCV) con la larghezza del crescente (W) nella formula V = ARCV − (7,1651 − 6,3226·W + 0,7319·W² − 0,1018·W³). Più V è alto, più è facile vedere l\'hilal: V ≥ 5,65 è facile a occhio nudo; tra 2 e 5,65 può servire un aiuto ottico; tra −0,96 e 2 è visibile solo con aiuto ottico; sotto −0,96 la Luna è sopra l\'orizzonte, ma non è visibile.',
     'en':
-        'The Odeh 2006 criterion estimates whether the crescent can be seen from the Moon’s age, its height above the horizon and its distance from the Sun. It is an approximate forecast: always confirm with your local authority.',
+        'It is a crescent-visibility criterion proposed by Mohammad Odeh and used in this app. It combines the altitude difference between the Moon and the Sun at sunset (ARCV) with the crescent width (W) in the formula V = ARCV − (7.1651 − 6.3226·W + 0.7319·W² − 0.1018·W³). The higher V, the easier the hilal is to see: V ≥ 5.65 is easy for the naked eye; between 2 and 5.65 it may need optical aids; between −0.96 and 2 it is visible only with optical aids; below −0.96 the Moon is above the horizon but not visible.',
     'fr':
-        'Le critère d’Odeh 2006 estime si le croissant peut être vu à partir de l’âge de la Lune, de sa hauteur au-dessus de l’horizon et de sa distance au Soleil. C’est une prévision approximative : confirmez toujours auprès de votre autorité locale.',
+        'C\'est un critère de visibilité du croissant proposé par Mohammad Odeh et utilisé dans cette application. Il combine la différence de hauteur entre la Lune et le Soleil au coucher du Soleil (ARCV) avec la largeur du croissant (W) dans la formule V = ARCV − (7,1651 − 6,3226·W + 0,7319·W² − 0,1018·W³). Plus V est élevé, plus le hilal est facile à voir : V ≥ 5,65 est facile à l\'œil nu ; entre 2 et 5,65, une aide optique peut être nécessaire ; entre −0,96 et 2, il n\'est visible qu\'avec une aide optique ; en dessous de −0,96, la Lune est au-dessus de l\'horizon, mais non visible.',
     'de':
-        'Das Odeh-Kriterium 2006 schätzt anhand von Mondalter, Höhe über dem Horizont und Abstand zur Sonne, ob die Sichel sichtbar ist. Es ist eine ungefähre Vorhersage: Bitte immer bei der örtlichen Autorität bestätigen.',
+        'Es ist ein Kriterium für die Sichtbarkeit der Mondsichel von Mohammad Odeh, das in dieser App verwendet wird. Es verbindet den Höhenunterschied zwischen Mond und Sonne bei Sonnenuntergang (ARCV) mit der Sichelbreite (W) in der Formel V = ARCV − (7,1651 − 6,3226·W + 0,7319·W² − 0,1018·W³). Je höher V, desto leichter ist der Hilal zu sehen: V ≥ 5,65 ist leicht mit bloßem Auge; zwischen 2 und 5,65 kann optische Hilfe nötig sein; zwischen −0,96 und 2 ist er nur mit optischer Hilfe sichtbar; unter −0,96 steht der Mond über dem Horizont, ist aber nicht sichtbar.',
     'ar':
-        'يقدّر معيار عودة 2006 ما إذا كان الهلال مرئيًا بناءً على عمر القمر وارتفاعه فوق الأفق وبعده عن الشمس. إنه توقع تقريبي: أكّد دائمًا مع الجهة المحلية.',
+        'هو معيار لرؤية الهلال اقترحه محمد عودة ويُستخدم في هذا التطبيق. يجمع بين فرق ارتفاع القمر عن الشمس عند الغروب (ARCV) وعرض الهلال (W) في الصيغة V = ARCV − (7.1651 − 6.3226·W + 0.7319·W² − 0.1018·W³). وكلما زادت V سهلت رؤية الهلال: V ≥ 5.65 سهلة بالعين المجردة؛ وبين 2 و5.65 قد تحتاج إلى وسائل بصرية؛ وبين −0.96 و2 لا تُرى إلا بالوسائل البصرية؛ ودون −0.96 يكون القمر فوق الأفق لكنه غير مرئي.',
     'fa':
-        'معیار عوده ۲۰۰۶ بر اساس سن ماه، ارتفاع آن بالای افق و فاصله از خورشید برآورد می‌کند که آیا هلال دیده می‌شود یا نه. این پیش‌بینی تقریبی است؛ همیشه با مرجع محلی تأیید کنید.',
+        'معیاری برای رؤیت هلال است که محمد عوده پیشنهاد کرده و در این برنامه به کار می‌رود. اختلاف ارتفاع ماه و خورشید هنگام غروب (ARCV) را با پهنای هلال (W) در فرمول V = ARCV − (7.1651 − 6.3226·W + 0.7319·W² − 0.1018·W³) ترکیب می‌کند. هرچه V بزرگ‌تر باشد، دیدن هلال آسان‌تر است: V ≥ 5.65 با چشم غیرمسلح آسان است؛ میان ۲ و ۵٫۶۵ ممکن است به ابزار نوری نیاز باشد؛ میان −۰٫۹۶ و ۲ فقط با ابزار نوری دیده می‌شود؛ پایین‌تر از −۰٫۹۶ ماه بالای افق است اما دیده نمی‌شود.',
     'ur':
-        'عودہ 2006 کا معیار چاند کی عمر، افق سے اس کی بلندی اور سورج سے اس کے فاصلے کی بنیاد پر اندازہ لگاتا ہے کہ آیا ہلال دیکھا جا سکتا ہے۔ یہ ایک تقریبی پیش گوئی ہے: ہمیشہ اپنی مقامی اتھارٹی سے تصدیق کریں۔',
+        'یہ ہلال کی رویت کا ایک معیار ہے جو محمد اودے نے پیش کیا اور اس ایپ میں استعمال ہوتا ہے۔ یہ غروبِ آفتاب کے وقت چاند اور سورج کی بلندی کے فرق (ARCV) کو ہلال کی چوڑائی (W) کے ساتھ اس فارمولے میں جوڑتا ہے: V = ARCV − (7.1651 − 6.3226·W + 0.7319·W² − 0.1018·W³)۔ جتنا V زیادہ ہو، ہلال دیکھنا اتنا آسان: V ≥ 5.65 ننگی آنکھ سے آسان ہے؛ 2 اور 5.65 کے درمیان بصری مدد درکار ہو سکتی ہے؛ −0.96 اور 2 کے درمیان صرف بصری مدد سے نظر آتا ہے؛ −0.96 سے نیچے چاند افق سے اوپر ہوتا ہے مگر نظر نہیں آتا۔',
     'hi':
-        'ओदेह 2006 मानदंड चाँद की आयु, क्षितिज से उसकी ऊँचाई और सूर्य से उसकी दूरी के आधार पर अनुमान लगाता है कि क्या हिलाल देखा जा सकता है। यह एक अनुमानित पूर्वानुमान है: हमेशा अपने स्थानीय प्राधिकारी से पुष्टि करें।',
+        'यह नवचंद्र दृश्यता का एक मानदंड है जिसे मोहम्मद ओदेह ने प्रस्तावित किया था और इस ऐप में उपयोग किया जाता है। यह सूर्यास्त पर चंद्रमा और सूर्य की ऊँचाई के अंतर (ARCV) को नवचंद्र की चौड़ाई (W) के साथ इस सूत्र में जोड़ता है: V = ARCV − (7.1651 − 6.3226·W + 0.7319·W² − 0.1018·W³)। V जितना अधिक, हिलाल देखना उतना आसान: V ≥ 5.65 नंगी आँखों से आसान है; 2 और 5.65 के बीच प्रकाशीय सहायता की आवश्यकता हो सकती है; −0.96 और 2 के बीच केवल प्रकाशीय सहायता से दिखता है; −0.96 से नीचे चंद्रमा क्षितिज के ऊपर होता है, लेकिन दिखाई नहीं देता।',
     'bn':
-        'ওদেহ 2006 মানদণ্ড চাঁদের বয়স, দিগন্ত থেকে তার উচ্চতা এবং সূর্য থেকে তার দূরত্বের ভিত্তিতে অনুমান করে যে হিলাল দেখা যেতে পারে কি না। এটি একটি আনুমানিক পূর্বাভাস: সবসময় আপনার স্থানীয় কর্তৃপক্ষের কাছে নিশ্চিত করুন।',
+        'এটি হিলাল দৃশ্যমানতার একটি মানদণ্ড যা মোহাম্মদ ওদেহ প্রস্তাব করেছিলেন এবং এই অ্যাপে ব্যবহৃত হয়। এটি সূর্যাস্তের সময় চাঁদ ও সূর্যের উচ্চতার পার্থক্য (ARCV) কে হিলালের প্রস্থের (W) সাথে এই সূত্রে যুক্ত করে: V = ARCV − (7.1651 − 6.3226·W + 0.7319·W² − 0.1018·W³)। V যত বেশি, হিলাল দেখা তত সহজ: V ≥ 5.65 খালি চোখে সহজ; 2 ও 5.65 এর মধ্যে আলোকীয় সহায়তা লাগতে পারে; −0.96 ও 2 এর মধ্যে শুধু আলোকীয় সহায়তায় দেখা যায়; −0.96 এর নিচে চাঁদ দিগন্তের উপরে থাকে কিন্তু দেখা যায় না।',
     'ps':
-        'د اودې 2006 معیار د سپوږمۍ عمر، د افق څخه د هغې لوړوالی او له لمر څخه د هغې واټن له مخې اټکل کوي چې آیا هلال لیدل کېدای شي۔ دا یو تقریبي وړاندوینه ده: تل له خپل ځايي چارواکي څخه تصدیق وکړئ۔',
+        'دا د هلال د لیدو یو معیار دی چې محمد اوده وړاندیز کړی او په دې اپ کې کارول کېږي۔ دا د لمر لوېدو پر مهال د سپوږمۍ او لمر د لوړوالي توپیر (ARCV) د هلال له پلنوالي (W) سره په دې فورمول کې یوځای کوي: V = ARCV − (7.1651 − 6.3226·W + 0.7319·W² − 0.1018·W³)۔ څومره چې V لوی وي، هلال لیدل اسانه وي: V ≥ 5.65 په لوڅو سترګو اسانه دی؛ د 2 او 5.65 ترمنځ ښایي نوري مرسته په کار وي؛ د −0.96 او 2 ترمنځ یوازې په نوري مرسته لیدل کېږي؛ له −0.96 ښکته سپوږمۍ له افق پورته وي خو نه لیدل کېږي۔',
     'id':
-        'Kriteria Odeh 2006 memperkirakan apakah bulan sabit dapat terlihat berdasarkan usia Bulan, ketinggiannya di atas horizon, dan jaraknya dari Matahari. Ini adalah perkiraan kasar: selalu konfirmasikan dengan otoritas setempat Anda.',
+        'Ini adalah kriteria visibilitas hilal yang diusulkan oleh Mohammad Odeh dan digunakan dalam aplikasi ini. Kriteria ini menggabungkan selisih ketinggian Bulan dan Matahari saat matahari terbenam (ARCV) dengan lebar hilal (W) dalam rumus V = ARCV − (7,1651 − 6,3226·W + 0,7319·W² − 0,1018·W³). Semakin besar V, semakin mudah hilal terlihat: V ≥ 5,65 mudah dengan mata telanjang; antara 2 dan 5,65 mungkin memerlukan alat bantu optik; antara −0,96 dan 2 hanya terlihat dengan alat bantu optik; di bawah −0,96 Bulan berada di atas cakrawala tetapi tidak terlihat.',
     'tr':
-        'Odeh 2006 kriteri, Ay\'ın yaşı, ufuk üzerindeki yüksekliği ve Güneş\'e uzaklığına dayanarak hilalin görülebilip görülemeyeceğini tahmin eder. Bu yaklaşık bir tahmindir: her zaman yerel yetkilinizle teyit edin.',
+        'Bu, Mohammad Odeh tarafından önerilen ve bu uygulamada kullanılan bir hilal görünürlük kriteridir. Gün batımında Ay ile Güneş arasındaki yükseklik farkını (ARCV) hilalin genişliği (W) ile şu formülde birleştirir: V = ARCV − (7,1651 − 6,3226·W + 0,7319·W² − 0,1018·W³). V ne kadar büyükse hilali görmek o kadar kolaydır: V ≥ 5,65 çıplak gözle kolaydır; 2 ile 5,65 arasında optik yardım gerekebilir; −0,96 ile 2 arasında yalnızca optik yardımla görülür; −0,96\'nın altında Ay ufkun üzerindedir ama görünmez.',
     'ru':
-        'Критерий Оде 2006 года оценивает, можно ли увидеть серп, исходя из возраста Луны, её высоты над горизонтом и расстояния от Солнца. Это приблизительный прогноз: всегда подтверждайте у местных властей.',
+        'Это критерий видимости хиляля, предложенный Мохаммадом Оде и используемый в этом приложении. Он объединяет разность высот Луны и Солнца на закате (ARCV) с шириной серпа (W) в формуле V = ARCV − (7,1651 − 6,3226·W + 0,7319·W² − 0,1018·W³). Чем выше V, тем легче увидеть хиляль: V ≥ 5,65 легко виден невооружённым глазом; между 2 и 5,65 может понадобиться оптическая помощь; между −0,96 и 2 виден только с оптической помощью; ниже −0,96 Луна находится над горизонтом, но не видна.',
   },
   'faqCalendarTitle': {
-    'pt': 'O calendário e as marcações',
-    'es': 'El calendario y las marcas',
-    'it': 'Il calendario e i segni',
-    'en': 'The calendar and its marks',
-    'fr': 'Le calendrier et ses marques',
-    'de': 'Der Kalender und seine Markierungen',
-    'ar': 'التقويم والعلامات',
-    'fa': 'تقویم و علامت‌ها',
-    'ur': 'تقویم اور نشانات',
-    'hi': 'कैलेंडर और उसके निशान',
-    'bn': 'ক্যালেন্ডার ও চিহ্নগুলো',
-    'ps': 'تقویم او نښې',
-    'id': 'Kalender dan tandanya',
-    'tr': 'Takvim ve işaretleri',
-    'ru': 'Календарь и его отметки',
+    'pt': 'Como registro os meus avistamentos?',
+    'es': '¿Cómo registro mis avistamientos?',
+    'it': 'Come registro i miei avvistamenti?',
+    'en': 'How do I record my sightings?',
+    'fr': 'Comment enregistrer mes observations ?',
+    'de': 'Wie halte ich meine Sichtungen fest?',
+    'ar': 'كيف أسجّل مشاهداتي؟',
+    'fa': 'رؤیت‌هایم را چگونه ثبت کنم؟',
+    'ur': 'میں اپنے مشاہدات کیسے درج کروں؟',
+    'hi': 'मैं अपने अवलोकन कैसे दर्ज करूँ?',
+    'bn': 'আমি কীভাবে আমার পর্যবেক্ষণ নথিভুক্ত করব?',
+    'ps': 'زه خپلې لیدنې څنګه ثبت کړم؟',
+    'id': 'Bagaimana cara mencatat rukyat saya?',
+    'tr': 'Gözlemlerimi nasıl kaydederim?',
+    'ru': 'Как записать свои наблюдения?',
   },
   'faqCalendarBody': {
     'pt':
-        'No calendário, toque em um dia para marcar “Lua visualizada” ou “Lua não visualizada” e guardar uma foto do avistamento, tirada na hora ou escolhida da galeria.',
+        'Na aba Calendário, toque num dia para marcar Lua visualizada ou Lua não visualizada e, se quiser, envie uma foto da Lua tirada na hora ou escolhida da galeria. As marcações e fotos ficam guardadas nesse dia do calendário.',
     'es':
-        'En el calendario, toca un día para marcar «Luna avistada» o «Luna no avistada» y guardar una foto del avistamiento, tomada en el momento o elegida de la galería.',
+        'En la pestaña Calendario, toca un día para marcar Luna vista o Luna no vista y, si quieres, sube una foto de la Luna tomada en el momento o elegida de la galería. Las marcas y fotos quedan guardadas en ese día del calendario.',
     'it':
-        'Nel calendario, tocca un giorno per segnare «Luna avvistata» o «Luna non avvistata» e salvare una foto dell’avvistamento, scattata sul momento o scelta dalla galleria.',
+        'Nella scheda Calendario, tocca un giorno per segnare Luna vista o Luna non vista e, se vuoi, carica una foto della Luna scattata sul momento o scelta dalla galleria. Segni e foto restano salvati in quel giorno del calendario.',
     'en':
-        'In the calendar, tap a day to mark “Moon sighted” or “Moon not sighted” and save a photo of the sighting, taken on the spot or chosen from the gallery.',
+        'In the Calendar tab, tap a day to mark Moon sighted or Moon not sighted and, if you wish, upload a photo of the Moon taken on the spot or chosen from the gallery. Marks and photos stay saved on that calendar day.',
     'fr':
-        'Dans le calendrier, touchez un jour pour marquer « Lune observée » ou « Lune non observée » et enregistrer une photo de l’observation, prise sur le moment ou choisie dans la galerie.',
+        'Dans l\'onglet Calendrier, touchez un jour pour marquer Lune observée ou Lune non observée et, si vous le souhaitez, envoyez une photo de la Lune prise sur le moment ou choisie dans la galerie. Marques et photos restent enregistrées sur ce jour du calendrier.',
     'de':
-        'Tippen Sie im Kalender auf einen Tag, um „Mond gesichtet“ oder „Mond nicht gesichtet“ zu markieren und ein Foto der Sichtung zu speichern – aufgenommen oder aus der Galerie gewählt.',
+        'Tippe im Reiter Kalender auf einen Tag, um Mond gesichtet oder Mond nicht gesichtet zu markieren, und lade auf Wunsch ein Foto des Mondes hoch, aufgenommen vor Ort oder aus der Galerie gewählt. Markierungen und Fotos bleiben an diesem Kalendertag gespeichert.',
     'ar':
-        'في التقويم، المس يومًا لتمييزه «تمت رؤية القمر» أو «لم تتم رؤية القمر» ولحفظ صورة للرؤية، ملتقطة في الحال أو مختارة من المعرض.',
+        'في تبويب التقويم، اضغط على يوم لتعليمه تمت رؤية القمر أو لم تتم رؤية القمر، وإذا أردت ارفع صورة للقمر ملتقطة في الحال أو مختارة من المعرض. تبقى العلامات والصور محفوظة في ذلك اليوم من التقويم.',
     'fa':
-        'در تقویم، روی یک روز بزنید تا «ماه دیده شد» یا «ماه دیده نشد» را علامت بزنید و عکسی از رؤیت ذخیره کنید، گرفته‌شده در همان لحظه یا انتخاب‌شده از گالری.',
+        'در زبانه تقویم، روی روزی بزنید تا ماه دیده شد یا ماه دیده نشد را علامت بزنید و اگر خواستید عکسی از ماه را که همان لحظه گرفته‌اید یا از گالری انتخاب کرده‌اید بارگذاری کنید. علامت‌ها و عکس‌ها در همان روز تقویم ذخیره می‌مانند.',
     'ur':
-        'تقویم میں کسی دن پر ٹیپ کریں تاکہ \'چاند دیکھا گیا\' یا \'چاند نہیں دیکھا گیا\' نشان زد کریں اور مشاہدے کی تصویر محفوظ کریں، جو اسی وقت لی گئی ہو یا گیلری سے منتخب کی گئی ہو۔',
+        'کیلنڈر ٹیب میں کسی دن پر ٹیپ کریں تاکہ چاند دیکھا گیا یا چاند نہیں دیکھا گیا نشان زد ہو اور، اگر چاہیں تو، اسی وقت لی گئی یا گیلری سے منتخب چاند کی تصویر اپ لوڈ کریں۔ نشانات اور تصاویر اسی کیلنڈر دن میں محفوظ رہتی ہیں۔',
     'hi':
-        'कैलेंडर में किसी दिन पर टैप करके \'चाँद देखा गया\' या \'चाँद नहीं देखा गया\' चिह्नित करें और दर्शन की तस्वीर सहेजें, जो मौके पर ली गई हो या गैलरी से चुनी गई हो।',
+        'कैलेंडर टैब में किसी दिन पर टैप करके चंद्रमा देखा गया या चंद्रमा नहीं देखा गया चिह्नित करें और, यदि चाहें, तो उसी समय ली गई या गैलरी से चुनी गई चंद्रमा की तस्वीर अपलोड करें। निशान और तस्वीरें उसी कैलेंडर दिन में सहेजी रहती हैं।',
     'bn':
-        'ক্যালেন্ডারে একটি দিনে ট্যাপ করে \'চাঁদ দেখা গেছে\' বা \'চাঁদ দেখা যায়নি\' চিহ্নিত করুন এবং দর্শনের একটি ছবি সংরক্ষণ করুন, যা ঘটনাস্থলে তোলা বা গ্যালারি থেকে বেছে নেওয়া।',
+        'ক্যালেন্ডার ট্যাবে একটি দিনে ট্যাপ করে চাঁদ দেখা গেছে বা চাঁদ দেখা যায়নি চিহ্নিত করুন এবং চাইলে সেই মুহূর্তে তোলা বা গ্যালারি থেকে বেছে নেওয়া চাঁদের ছবি আপলোড করুন। চিহ্ন ও ছবিগুলো সেই ক্যালেন্ডার দিনেই সংরক্ষিত থাকে।',
     'ps':
-        'په تقویم کې پر یوې ورځې ټپ وکړئ ترڅو \'سپوږمۍ ولیدل شوه\' یا \'سپوږمۍ ونه لیدل شوه\' په نښه کړئ او د مشاهدې یو انځور خوندي کړئ، چې په ځای کې اخیستل شوی وي یا له ګالري څخه ټاکل شوی وي۔',
+        'په تقویم ټب کې پر یوې ورځې ټک وکړئ تر څو سپوږمۍ ولیدل شوه یا سپوږمۍ ونه لیدل شوه په نښه کړئ او که وغواړئ، په هماغه شېبه اخیستل شوی یا له ګالري ټاکل شوی د سپوږمۍ عکس پورته کړئ۔ نښې او عکسونه په هماغه تقویم ورځ کې خوندي پاتې کېږي۔',
     'id':
-        'Di kalender, ketuk suatu hari untuk menandai \'Bulan terlihat\' atau \'Bulan tidak terlihat\' dan menyimpan foto pengamatan, yang diambil saat itu juga atau dipilih dari galeri.',
+        'Di tab Kalender, ketuk satu hari untuk menandai Bulan terlihat atau Bulan tidak terlihat dan, jika mau, unggah foto Bulan yang diambil saat itu juga atau dipilih dari galeri. Tanda dan foto tetap tersimpan pada hari kalender tersebut.',
     'tr':
-        'Takvimde bir güne dokunarak \'Ay görüldü\' veya \'Ay görülmedi\' olarak işaretleyin ve gözlemin fotoğrafını kaydedin; fotoğraf o anda çekilmiş ya da galeriden seçilmiş olabilir.',
+        'Takvim sekmesinde bir güne dokunarak Ay görüldü veya Ay görülmedi işaretleyin ve isterseniz o an çektiğiniz veya galeriden seçtiğiniz bir Ay fotoğrafı yükleyin. İşaretler ve fotoğraflar o takvim gününde saklı kalır.',
     'ru':
-        'В календаре нажмите на день, чтобы отметить «Луна видна» или «Луна не видна» и сохранить фотографию наблюдения, сделанную на месте или выбранную из галереи.',
+        'Во вкладке «Календарь» коснитесь дня, чтобы отметить «Луна наблюдалась» или «Луна не наблюдалась», и при желании загрузите фото Луны, сделанное на месте или выбранное из галереи. Отметки и фотографии сохраняются за этим днём календаря.',
   },
   // Pergunta sobre o criador do app (Allyson, 2026-12-11): a resposta
   // em português é o texto exato dele; nas outras línguas, a tradução
@@ -2437,115 +2605,118 @@ const Map<String, Map<String, String>> appStrings = {
   'faqCreatorTitle': {
     'pt': 'Quem é o criador do app?',
     'es': '¿Quién es el creador de la app?',
-    'it': 'Chi è il creatore dell’app?',
+    'it': 'Chi è il creatore dell\'app?',
     'en': 'Who is the creator of the app?',
-    'fr': 'Qui est le créateur de l’app ?',
+    'fr': 'Qui est le créateur de l\'application ?',
     'de': 'Wer ist der Ersteller der App?',
-    'ar': 'من هو صانع التطبيق؟',
+    'ar': 'من هو منشئ التطبيق؟',
     'fa': 'سازنده برنامه کیست؟',
     'ur': 'ایپ کا خالق کون ہے؟',
-    'hi': 'ऐप का निर्माता कौन है?',
+    'hi': 'ऐप के निर्माता कौन हैं?',
     'bn': 'অ্যাপটির নির্মাতা কে?',
     'ps': 'د اپ جوړونکی څوک دی؟',
-    'id': 'Siapa pencipta aplikasi ini?',
-    'tr': 'Uygulamanın yaratıcısı kim?',
+    'id': 'Siapa pembuat aplikasi ini?',
+    'tr': 'Uygulamanın yaratıcısı kimdir?',
     'ru': 'Кто создатель приложения?',
   },
   'faqCreatorBody': {
     'pt':
         'Assalamu alaykum. Meu nome é Allyson, muçulmano brasileiro e convertido ao Islam desde 2021. Nascido e criado em Recife, Pernambuco. Sou grato ao Centro Islâmico do Recife por ter me acolhido e ajudado nessa jornada.',
     'es':
-        'Assalamu alaykum. Me llamo Allyson, musulmán brasileño y convertido al islam desde 2021. Nacido y criado en Recife, Pernambuco. Estoy agradecido al Centro Islâmico do Recife por haberme acogido y ayudado en este camino.',
+        'Assalamu alaykum. Mi nombre es Allyson, musulmán brasileño y converso al Islam desde 2021. Nacido y criado en Recife, Pernambuco. Estoy agradecido al Centro Islámico de Recife por haberme acogido y ayudado en este camino.',
     'it':
-        'Assalamu alaykum. Mi chiamo Allyson, musulmano brasiliano e convertito all’Islam dal 2021. Nato e cresciuto a Recife, Pernambuco. Sono grato al Centro Islâmico do Recife per avermi accolto e aiutato in questo cammino.',
+        'Assalamu alaykum. Mi chiamo Allyson, musulmano brasiliano e convertito all\'Islam dal 2021. Nato e cresciuto a Recife, Pernambuco. Sono grato al Centro Islamico di Recife per avermi accolto e aiutato in questo percorso.',
     'en':
-        'Assalamu alaykum. My name is Allyson, a Brazilian Muslim and a convert to Islam since 2021. Born and raised in Recife, Pernambuco. I am grateful to the Centro Islâmico do Recife for welcoming me and helping me on this journey.',
+        'Assalamu alaykum. My name is Allyson, a Brazilian Muslim and a convert to Islam since 2021. Born and raised in Recife, Pernambuco. I am grateful to the Islamic Center of Recife for welcoming me and helping me on this journey.',
     'fr':
-        'Assalamu alaykum. Je m’appelle Allyson, musulman brésilien et converti à l’islam depuis 2021. Né et élevé à Recife, Pernambuco. Je suis reconnaissant envers le Centro Islâmico do Recife de m’avoir accueilli et aidé dans ce cheminement.',
+        'Assalamu alaykum. Je m\'appelle Allyson, musulman brésilien et converti à l\'Islam depuis 2021. Né et élevé à Recife, Pernambuco. Je suis reconnaissant envers le Centre islamique de Recife pour m\'avoir accueilli et aidé dans ce parcours.',
     'de':
-        'Assalamu alaykum. Mein Name ist Allyson, brasilianischer Muslim und seit 2021 zum Islam konvertiert. Geboren und aufgewachsen in Recife, Pernambuco. Ich bin dem Centro Islâmico do Recife dankbar, dass es mich aufgenommen und auf diesem Weg unterstützt hat.',
+        'Assalamu alaykum. Mein Name ist Allyson, brasilianischer Muslim und seit 2021 zum Islam konvertiert. Geboren und aufgewachsen in Recife, Pernambuco. Ich bin dem Islamischen Zentrum von Recife dankbar, dass es mich aufgenommen und auf diesem Weg unterstützt hat.',
     'ar':
-        'السلام عليكم. اسمي Allyson، مسلم برازيلي واعتنقت الإسلام منذ عام 2021. وُلدت ونشأت في Recife، Pernambuco. أنا ممتن لـ Centro Islâmico do Recife لاستقباله لي ومساعدته لي في هذه الرحلة.',
+        'السلام عليكم. اسمي أليسون، مسلم برازيلي واعتنقت الإسلام منذ عام 2021. وُلدت ونشأت في ريسيفي، بيرنامبوكو. أنا ممتن للمركز الإسلامي في ريسيفي لاستقباله لي ومساعدته لي في هذه الرحلة.',
     'fa':
-        'السلام علیکم. نام من Allyson است، مسلمان برزیلی و از سال 2021 به اسلام گرویده‌ام. در Recife، Pernambuco به دنیا آمدم و بزرگ شدم. از Centro Islâmico do Recife سپاسگزارم که مرا پذیرفت و در این مسیر یاری‌ام کرد.',
+        'السلام علیکم. نام من آلیسون است، مسلمان برزیلی و از سال ۲۰۲۱ به اسلام گرویده‌ام. در رسیفی، پرنامبوکو به دنیا آمده و بزرگ شده‌ام. از مرکز اسلامی رسیفی سپاسگزارم که مرا پذیرفت و در این مسیر یاری‌ام کرد.',
     'ur':
-        'السلام علیکم۔ میرا نام Allyson ہے، برازیلی مسلمان اور 2021 سے اسلام قبول کر چکا ہوں۔ Recife، Pernambuco میں پیدا ہوا اور وہیں پلا بڑھا۔ میں Centro Islâmico do Recife کا شکر گزار ہوں کہ اس نے مجھے قبول کیا اور اس سفر میں میری مدد کی۔',
+        'السلام علیکم۔ میرا نام ایلیسن ہے، برازیلی مسلمان اور 2021 سے اسلام قبول کیا ہوا۔ ریسیفی، پرنامبوکو میں پیدا ہوا اور وہیں پلا بڑھا۔ میں ریسیفی کے اسلامی مرکز کا شکر گزار ہوں کہ اس نے مجھے خوش آمدید کہا اور اس سفر میں میری مدد کی۔',
     'hi':
-        'अस्सलामु अलैकुम। मेरा नाम Allyson है, मैं एक ब्राज़ीलियाई मुसलमान हूँ और 2021 से इस्लाम अपना चुका हूँ। मेरा जन्म और पालन-पोषण Recife, Pernambuco में हुआ। मैं Centro Islâmico do Recife का आभारी हूँ कि उसने मुझे अपनाया और इस सफ़र में मेरी मदद की।',
+        'अस्सलामु अलैकुम। मेरा नाम एलीसन है, ब्राज़ीलियाई मुसलमान और 2021 से इस्लाम स्वीकार किया हुआ। रेसिफ़े, पेरनामबुको में जन्मा और पला-बढ़ा। मैं रेसिफ़े के इस्लामिक सेंटर का आभारी हूँ कि उसने मेरा स्वागत किया और इस यात्रा में मेरी सहायता की।',
     'bn':
-        'আসসালামু আলাইকুম। আমার নাম Allyson, আমি একজন ব্রাজিলীয় মুসলিম এবং 2021 সাল থেকে ইসলাম গ্রহণ করেছি। আমার জন্ম ও বেড়ে ওঠা Recife, Pernambuco-তে। আমি Centro Islâmico do Recife-এর কাছে কৃতজ্ঞ যে তারা আমাকে গ্রহণ করেছে এবং এই যাত্রায় আমাকে সাহায্য করেছে।',
+        'আসসালামু আলাইকুম। আমার নাম অ্যালিসন, ব্রাজিলীয় মুসলমান এবং ২০২১ সাল থেকে ইসলাম গ্রহণ করেছি। রেসিফি, পেরনামবুকোতে জন্ম ও বেড়ে ওঠা। রেসিফির ইসলামিক সেন্টারের প্রতি আমি কৃতজ্ঞ, তারা আমাকে স্বাগত জানিয়েছে এবং এই যাত্রায় সাহায্য করেছে।',
     'ps':
-        'السلام علیکم۔ زما نوم Allyson دی، زه یو برازیلی مسلمان یم او له 2021 راهیسې مې اسلام قبول کړی دی۔ زه په Recife، Pernambuco کې زېږېدلی او لوی شوی یم۔ زه د Centro Islâmico do Recife څخه مننه کوم چې ما یې ومنلم او په دې سفر کې یې زما مرسته وکړه۔',
+        'السلام علیکم۔ زما نوم الیسن دی، برازیلی مسلمان یم او له 2021 راهیسې مې اسلام منلی دی۔ په رسیفي، پرنامبوکو کې زېږېدلی او لوی شوی یم۔ د رسیفي له اسلامي مرکز څخه مننه کوم چې زه یې ومنلم او په دې سفر کې یې راسره مرسته وکړه۔',
     'id':
-        'Assalamu alaykum. Nama saya Allyson, seorang Muslim Brasil dan mualaf sejak 2021. Lahir dan dibesarkan di Recife, Pernambuco. Saya berterima kasih kepada Centro Islâmico do Recife karena telah menerima saya dan membantu saya dalam perjalanan ini.',
+        'Assalamu alaykum. Nama saya Allyson, seorang Muslim Brasil dan mualaf sejak 2021. Lahir dan besar di Recife, Pernambuco. Saya berterima kasih kepada Islamic Center of Recife yang telah menyambut dan membantu saya dalam perjalanan ini.',
     'tr':
-        'Assalamu alaykum. Benim adım Allyson, Brezilyalı bir Müslümanım ve 2021\'den beri İslam\'a girmiş biriyim. Recife, Pernambuco\'da doğup büyüdüm. Beni kabul edip bu yolculukta bana yardım ettiği için Centro Islâmico do Recife\'ye minnettarım.',
+        'Assalamu alaykum. Benim adım Allyson, Brezilyalı bir Müslümanım ve 2021\'den beri İslam\'ı kabul ettim. Recife, Pernambuco\'da doğdum ve büyüdüm. Beni kabul edip bu yolculukta bana yardım ettiği için Recife İslam Merkezi\'ne minnettarım.',
     'ru':
-        'Assalamu alaykum. Меня зовут Allyson, я бразильский мусульманин, принявший ислам в 2021 году. Я родился и вырос в Ресифи, Пернамбуку. Я благодарен Centro Islâmico do Recife за то, что они приняли меня и помогли мне на этом пути.',
+        'Ассаляму алейкум. Меня зовут Аллисон, я бразильский мусульманин и принял ислам в 2021 году. Родился и вырос в Ресифи, штат Пернамбуку. Я благодарен Исламскому центру Ресифи за то, что принял меня и помог мне на этом пути.',
   },
   // O que diz a caligrafia do cabeçalho (Allyson, 2026-12-11):
   // رؤية القمر, Ru'yat al-Qamar, "o avistamento da Lua".
   'faqCalligraphyTitle': {
     'pt': 'O que está escrito na caligrafia no topo do app?',
-    'es': '¿Qué está escrito en la caligrafía de la parte superior de la app?',
-    'it': 'Che cosa c’è scritto nella calligrafia in cima all’app?',
+    'es': '¿Qué está escrito en la caligrafía en la parte superior de la app?',
+    'it': 'Cosa c\'è scritto nella calligrafia in cima all\'app?',
     'en': 'What is written in the calligraphy at the top of the app?',
-    'fr': 'Qu’est-ce qui est écrit dans la calligraphie en haut de l’app ?',
+    'fr':
+        'Qu\'est-ce qui est écrit dans la calligraphie en haut de l\'application ?',
     'de': 'Was steht in der Kalligrafie oben in der App?',
     'ar': 'ما المكتوب في الخط العربي أعلى التطبيق؟',
-    'fa': 'در خوشنویسی بالای برنامه چه نوشته شده است؟',
-    'ur': 'ایپ کے اوپر موجود خطاطی میں کیا لکھا ہے؟',
-    'hi': 'ऐप के शीर्ष पर लिखी सुलेख में क्या लिखा है?',
-    'bn': 'অ্যাপের উপরে থাকা ক্যালিগ্রাফিতে কী লেখা আছে?',
-    'ps': 'د اپ په سر کې په خطاطۍ کې څه لیکل شوي دي؟',
-    'id': 'Apa yang tertulis dalam kaligrafi di bagian atas aplikasi?',
-    'tr': 'Uygulamanın üst kısmındaki hat yazısında ne yazıyor?',
-    'ru': 'Что написано в каллиграфии вверху приложения?',
+    'fa': 'در خوش‌نویسی بالای برنامه چه نوشته شده است؟',
+    'ur': 'ایپ کے اوپر خطاطی میں کیا لکھا ہے؟',
+    'hi': 'ऐप के शीर्ष पर सुलेख में क्या लिखा है?',
+    'bn': 'অ্যাপের উপরের ক্যালিগ্রাফিতে কী লেখা আছে?',
+    'ps': 'د اپ په سر کې په خطاطي کې څه لیکل شوي دي؟',
+    'id': 'Apa yang tertulis pada kaligrafi di bagian atas aplikasi?',
+    'tr': 'Uygulamanın üstündeki hat yazısında ne yazıyor?',
+    'ru': 'Что написано в каллиграфии в верхней части приложения?',
   },
   'faqCalligraphyBody': {
     'pt':
-        'Na caligrafia está escrito رؤية القمر, que se lê Ru’yat al-Qamar e significa "o avistamento da Lua".',
+        'Na caligrafia no topo do app está escrito, em árabe, رؤية القمر, que se lê Ru\'yat al-Qamar e significa "o avistamento da Lua". É o nome do app em árabe, escrito em caligrafia ornamental dourada.',
     'es':
-        'En la caligrafía está escrito رؤية القمر, que se lee Ru’yat al-Qamar y significa "el avistamiento de la Luna".',
+        'En la caligrafía en la parte superior de la app está escrito, en árabe, رؤية القمر, que se lee Ru\'yat al-Qamar y significa "el avistamiento de la Luna". Es el nombre de la app en árabe, escrito en caligrafía ornamental dorada.',
     'it':
-        'Nella calligrafia c’è scritto رؤية القمر, che si legge Ru’yat al-Qamar e significa "l’avvistamento della Luna".',
+        'Nella calligrafia in cima all\'app è scritto, in arabo, رؤية القمر, che si legge Ru\'yat al-Qamar e significa "l\'avvistamento della Luna". È il nome dell\'app in arabo, scritto in calligrafia ornamentale dorata.',
     'en':
-        'The calligraphy reads رؤية القمر, pronounced Ru’yat al-Qamar, which means "the sighting of the Moon".',
+        'The calligraphy at the top of the app reads, in Arabic, رؤية القمر, which is read as Ru\'yat al-Qamar and means "the sighting of the Moon". It is the app\'s name in Arabic, written in ornate golden calligraphy.',
     'fr':
-        'La calligraphie dit رؤية القمر, qui se lit Ru’yat al-Qamar et signifie "l’observation de la Lune".',
+        'Dans la calligraphie en haut de l\'application, il est écrit, en arabe, رؤية القمر, qui se lit Ru\'yat al-Qamar et signifie "l\'observation de la Lune". C\'est le nom de l\'application en arabe, écrit en calligraphie ornementale dorée.',
     'de':
-        'In der Kalligrafie steht رؤية القمر, gesprochen Ru’yat al-Qamar, was "die Sichtung des Mondes" bedeutet.',
-    'ar': 'المكتوب في الخط العربي هو «رؤية القمر»، أي مشاهدة القمر.',
-    'fa': 'در خوشنویسی نوشته شده است «رؤية القمر» یعنی «رؤیت ماه».',
+        'In der Kalligrafie oben in der App steht auf Arabisch رؤية القمر, gelesen Ru\'yat al-Qamar, was "die Sichtung des Mondes" bedeutet. Es ist der Name der App auf Arabisch, geschrieben in goldener Zierkalligrafie.',
+    'ar':
+        'المكتوب في الخط العربي أعلى التطبيق هو رؤية القمر، ويُقرأ Ru\'yat al-Qamar، ويعني "رؤية القمر". وهو اسم التطبيق بالعربية، مكتوب بخط عربي مزخرف ذهبي.',
+    'fa':
+        'در خوش‌نویسی بالای برنامه به عربی نوشته شده است رؤية القمر که Ru\'yat al-Qamar خوانده می‌شود و به معنای "رؤیت ماه" است. این نام برنامه به عربی است که با خوش‌نویسی تزئینی طلایی نوشته شده است.',
     'ur':
-        'خطاطی میں رؤية القمر لکھا ہے، جسے Ru\'yat al-Qamar پڑھا جاتا ہے اور اس کا مطلب ہے \'چاند کا مشاہدہ\'۔',
+        'ایپ کے اوپر خطاطی میں عربی میں رؤية القمر لکھا ہے، جسے Ru\'yat al-Qamar پڑھا جاتا ہے اور اس کا مطلب ہے "چاند کا مشاہدہ"۔ یہ ایپ کا عربی نام ہے، سنہری آرائشی خطاطی میں لکھا ہوا۔',
     'hi':
-        'सुलेख में رؤية القمر लिखा है, जिसे Ru\'yat al-Qamar पढ़ा जाता है और जिसका अर्थ है \'चाँद का दर्शन\'।',
+        'ऐप के शीर्ष पर सुलेख में अरबी में رؤية القمر लिखा है, जिसे Ru\'yat al-Qamar पढ़ा जाता है और जिसका अर्थ है "चंद्रमा का दर्शन"। यह ऐप का अरबी नाम है, सुनहरे सजावटी सुलेख में लिखा हुआ।',
     'bn':
-        'ক্যালিগ্রাফিতে رؤية القمر লেখা আছে, যা Ru\'yat al-Qamar বলে পড়া হয় এবং এর অর্থ \'চাঁদের দর্শন\'।',
+        'অ্যাপের উপরের ক্যালিগ্রাফিতে আরবিতে رؤية القمر লেখা আছে, যা Ru\'yat al-Qamar পড়া হয় এবং এর অর্থ "চাঁদ দর্শন"। এটি অ্যাপটির আরবি নাম, সোনালি অলংকৃত ক্যালিগ্রাফিতে লেখা।',
     'ps':
-        'په خطاطۍ کې رؤية القمر لیکل شوي دي، چې Ru\'yat al-Qamar لوستل کېږي او معنی یې \'د سپوږمۍ مشاهده\' ده۔',
+        'د اپ په سر کې په خطاطي کې په عربي کې رؤية القمر لیکل شوي، چې Ru\'yat al-Qamar لوستل کېږي او معنی یې "د سپوږمۍ لیدنه" ده۔ دا د اپ عربي نوم دی، په طلایي سینګار شوې خطاطي کې لیکل شوی۔',
     'id':
-        'Dalam kaligrafi tertulis رؤية القمر, yang dibaca Ru\'yat al-Qamar dan berarti \'pengamatan Bulan\'.',
+        'Kaligrafi di bagian atas aplikasi bertuliskan, dalam bahasa Arab, رؤية القمر, yang dibaca Ru\'yat al-Qamar dan berarti "rukyat Bulan". Ini adalah nama aplikasi dalam bahasa Arab, ditulis dengan kaligrafi emas yang berornamen.',
     'tr':
-        'Hat yazısında رؤية القمر yazıyor; Ru\'yat al-Qamar diye okunur ve \'Ay\'ın gözlemi\' anlamına gelir.',
+        'Uygulamanın üstündeki hat yazısında Arapça رؤية القمر yazıyor; Ru\'yat al-Qamar diye okunur ve "Ay\'ın gözlenmesi" anlamına gelir. Bu, uygulamanın Arapça adıdır ve altın süslemeli hat ile yazılmıştır.',
     'ru':
-        'В каллиграфии написано رؤية القمر, что читается как Ru\'yat al-Qamar и означает «наблюдение Луны».',
+        'В каллиграфии в верхней части приложения по-арабски написано رؤية القمر, что читается как Ru\'yat al-Qamar и означает «наблюдение Луны». Это название приложения на арабском языке, написанное золотой орнаментальной каллиграфией.',
   },
   // Objetivo do app (Allyson, 2026-12-11): ajudar os muçulmanos que
   // avistam a Lua a catalogar suas observações.
   'faqPurposeTitle': {
     'pt': 'Qual objetivo do app?',
     'es': '¿Cuál es el objetivo de la app?',
-    'it': 'Qual è l’obiettivo dell’app?',
+    'it': 'Qual è l\'obiettivo dell\'app?',
     'en': 'What is the purpose of the app?',
-    'fr': 'Quel est l’objectif de l’app ?',
+    'fr': 'Quel est l\'objectif de l\'application ?',
     'de': 'Was ist das Ziel der App?',
-    'ar': 'ما هو هدف التطبيق؟',
+    'ar': 'ما هدف التطبيق؟',
     'fa': 'هدف برنامه چیست؟',
     'ur': 'ایپ کا مقصد کیا ہے؟',
     'hi': 'ऐप का उद्देश्य क्या है?',
-    'bn': 'অ্যাপটির উদ্দেশ্য কী?',
+    'bn': 'অ্যাপের উদ্দেশ্য কী?',
     'ps': 'د اپ موخه څه ده؟',
     'id': 'Apa tujuan aplikasi ini?',
     'tr': 'Uygulamanın amacı nedir?',
@@ -2553,35 +2724,35 @@ const Map<String, Map<String, String>> appStrings = {
   },
   'faqPurposeBody': {
     'pt':
-        'O objetivo do app é auxiliar os muçulmanos que fazem avistamentos da Lua a catalogar suas observações: registrar quando a Lua foi vista, onde e como, para acompanhar o início dos meses do calendário islâmico.',
+        'O objetivo do app é auxiliar muçulmanos que fazem avistamentos da Lua a catalogar suas observações. Nele você pode acompanhar as fases da Lua, as datas do hilal e da conjunção, os horários de nascer e pôr da Lua, consultar o mapa de visibilidade do crescente e registrar no calendário os dias em que a Lua foi ou não foi visualizada, com fotos.',
     'es':
-        'El objetivo de la app es ayudar a los musulmanes que observan la Luna a catalogar sus observaciones: registrar cuándo se vio la Luna, dónde y cómo, para seguir el inicio de los meses del calendario islámico.',
+        'El objetivo de la app es ayudar a los musulmanes que realizan avistamientos de la Luna a catalogar sus observaciones. En ella puedes seguir las fases de la Luna, las fechas del hilal y de la conjunción, los horarios de salida y puesta de la Luna, consultar el mapa de visibilidad del creciente y registrar en el calendario los días en que la Luna fue vista o no, con fotos.',
     'it':
-        'L’obiettivo dell’app è aiutare i musulmani che osservano la Luna a catalogare le loro osservazioni: registrare quando la Luna è stata vista, dove e come, per seguire l’inizio dei mesi del calendario islamico.',
+        'L\'obiettivo dell\'app è aiutare i musulmani che osservano la Luna a catalogare le loro osservazioni. Qui puoi seguire le fasi della Luna, le date dell\'hilal e della congiunzione, gli orari di levata e tramonto della Luna, consultare la mappa di visibilità del crescente e registrare nel calendario i giorni in cui la Luna è stata vista o non vista, con foto.',
     'en':
-        'The purpose of the app is to help Muslims who sight the Moon to catalog their observations: record when the Moon was seen, where and how, to follow the start of the months of the Islamic calendar.',
+        'The purpose of the app is to help Muslims who sight the Moon to catalog their observations. With it you can follow the Moon\'s phases, the hilal and conjunction dates, moonrise and moonset times, check the crescent visibility map, and record in the calendar the days when the Moon was sighted or not sighted, with photos.',
     'fr':
-        'L’objectif de l’app est d’aider les musulmans qui observent la Lune à cataloguer leurs observations : noter quand la Lune a été vue, où et comment, pour suivre le début des mois du calendrier islamique.',
+        'L\'objectif de l\'application est d\'aider les musulmans qui observent la Lune à cataloguer leurs observations. Vous pouvez y suivre les phases de la Lune, les dates du hilal et de la conjonction, les heures de lever et de coucher de la Lune, consulter la carte de visibilité du croissant et enregistrer dans le calendrier les jours où la Lune a été observée ou non, avec des photos.',
     'de':
-        'Das Ziel der App ist es, Muslimen, die den Mond sichten, zu helfen, ihre Beobachtungen zu katalogisieren: festzuhalten, wann der Mond gesehen wurde, wo und wie, um den Beginn der Monate des islamischen Kalenders zu verfolgen.',
+        'Das Ziel der App ist es, Muslimen, die den Mond sichten, zu helfen, ihre Beobachtungen zu katalogisieren. Damit kannst du die Mondphasen, die Daten von Hilal und Konjunktion, die Zeiten von Mondaufgang und Monduntergang verfolgen, die Sichtbarkeitskarte der Sichel einsehen und im Kalender die Tage festhalten, an denen der Mond gesichtet wurde oder nicht, mit Fotos.',
     'ar':
-        'هدف التطبيق هو مساعدة المسلمين الذين يرصدون القمر على توثيق مشاهداتهم: تسجيل متى رُئي القمر وأين وكيف، لمتابعة بداية أشهر التقويم الهجري.',
+        'هدف التطبيق هو مساعدة المسلمين الذين يقومون برؤية القمر على فهرسة مشاهداتهم. يمكنك فيه متابعة أطوار القمر، وتواريخ الهلال والاقتران، ومواعيد شروق القمر وغروبه، والاطلاع على خريطة رؤية الهلال، وتسجيل الأيام التي رُئي فيها القمر أو لم يُرَ في التقويم، مع الصور.',
     'fa':
-        'هدف برنامه کمک به مسلمانانی است که ماه را رؤیت می‌کنند تا مشاهداتشان را ثبت کنند: ثبت اینکه ماه چه زمانی، کجا و چگونه دیده شد، برای پیگیری آغاز ماه‌های تقویم اسلامی.',
+        'هدف برنامه کمک به مسلمانانی است که ماه را رؤیت می‌کنند تا مشاهدات خود را فهرست کنند. در آن می‌توانید فازهای ماه، تاریخ‌های هلال و مقارنه، زمان طلوع و غروب ماه را دنبال کنید، نقشه رؤیت هلال را ببینید و روزهایی را که ماه دیده شده یا دیده نشده است، همراه با عکس، در تقویم ثبت کنید.',
     'ur':
-        'ایپ کا مقصد ان مسلمانوں کی مدد کرنا ہے جو چاند کا مشاہدہ کرتے ہیں تاکہ وہ اپنے مشاہدات کو محفوظ کریں: درج کریں کہ چاند کب، کہاں اور کیسے دیکھا گیا، تاکہ اسلامی تقویم کے مہینوں کے آغاز کا پتا چل سکے۔',
+        'ایپ کا مقصد ان مسلمانوں کی مدد کرنا ہے جو چاند دیکھتے ہیں تاکہ وہ اپنے مشاہدات درج کر سکیں۔ اس میں آپ چاند کے مراحل، ہلال اور اجتماع کی تاریخیں، چاند کے طلوع و غروب کے اوقات دیکھ سکتے ہیں، ہلال کی رویت کا نقشہ دیکھ سکتے ہیں، اور کیلنڈر میں وہ دن درج کر سکتے ہیں جن میں چاند دیکھا گیا یا نہیں دیکھا گیا، تصاویر کے ساتھ۔',
     'hi':
-        'ऐप का उद्देश्य उन मुसलमानों की मदद करना है जो चाँद का दर्शन करते हैं, ताकि वे अपने अवलोकनों को सूचीबद्ध कर सकें: दर्ज करें कि चाँद कब, कहाँ और कैसे देखा गया, ताकि इस्लामी कैलेंडर के महीनों की शुरुआत का पता चल सके।',
+        'ऐप का उद्देश्य उन मुसलमानों की सहायता करना है जो चंद्रमा का दर्शन करते हैं, ताकि वे अपने अवलोकन दर्ज कर सकें। इसमें आप चंद्रमा के चरण, हिलाल और संयुति की तिथियाँ, चंद्रोदय और चंद्रास्त के समय देख सकते हैं, नवचंद्र दृश्यता मानचित्र देख सकते हैं, और कैलेंडर में वे दिन दर्ज कर सकते हैं जब चंद्रमा देखा गया या नहीं देखा गया, तस्वीरों के साथ।',
     'bn':
-        'অ্যাপটির উদ্দেশ্য হলো সেই মুসলিমদের সাহায্য করা যারা চাঁদ দর্শন করেন, যাতে তারা তাদের পর্যবেক্ষণগুলো তালিকাভুক্ত করতে পারেন: চাঁদ কখন, কোথায় এবং কীভাবে দেখা গেছে তা লিপিবদ্ধ করা, যাতে ইসলামী বর্ষপঞ্জির মাসগুলোর সূচনা অনুসরণ করা যায়।',
+        'অ্যাপের উদ্দেশ্য হলো যেসব মুসলমান চাঁদ দেখেন তাদের পর্যবেক্ষণ তালিকাভুক্ত করতে সাহায্য করা। এতে আপনি চাঁদের পর্যায়, হিলাল ও সংযোগের তারিখ, চন্দ্রোদয় ও চন্দ্রাস্তের সময় অনুসরণ করতে পারেন, হিলাল দৃশ্যমানতার মানচিত্র দেখতে পারেন এবং ক্যালেন্ডারে যেসব দিনে চাঁদ দেখা গেছে বা দেখা যায়নি তা ছবিসহ নথিভুক্ত করতে পারেন।',
     'ps':
-        'د اپ موخه دا ده چې له هغو مسلمانانو سره مرسته وکړي چې سپوږمۍ مشاهده کوي ترڅو خپلې مشاهدې ثبت کړي: ثبت کړي چې سپوږمۍ کله، چېرته او څنګه ولیدل شوه، ترڅو د اسلامي تقویم د میاشتو پیل تعقیب شي۔',
+        'د اپ موخه دا ده چې له هغو مسلمانانو سره مرسته وکړي چې سپوږمۍ ویني تر څو خپلې لیدنې ثبت کړي۔ په دې کې تاسو د سپوږمۍ پړاوونه، د هلال او اجتماع نېټې، د سپوږمۍ د راختلو او لوېدلو وختونه تعقیبولای شئ، د هلال د لیدو نقشه کتلای شئ، او په تقویم کې هغه ورځې ثبتولای شئ چې سپوږمۍ لیدل شوې یا نه ده لیدل شوې، له عکسونو سره۔',
     'id':
-        'Tujuan aplikasi ini adalah membantu umat Muslim yang mengamati Bulan untuk mengatalogkan pengamatan mereka: mencatat kapan Bulan terlihat, di mana dan bagaimana, untuk mengikuti awal bulan-bulan dalam kalender Islam.',
+        'Tujuan aplikasi ini adalah membantu umat Muslim yang melakukan rukyat Bulan untuk mencatat pengamatan mereka. Di dalamnya Anda dapat mengikuti fase Bulan, tanggal hilal dan konjungsi, waktu terbit dan terbenamnya Bulan, melihat peta visibilitas hilal, dan mencatat di kalender hari-hari ketika Bulan terlihat atau tidak terlihat, beserta foto.',
     'tr':
-        'Uygulamanın amacı, Ay\'ı gözlemleyen Müslümanların gözlemlerini kataloglamalarına yardımcı olmaktır: Ay\'ın ne zaman, nerede ve nasıl görüldüğünü kaydederek İslami takvimin aylarının başlangıcını takip etmek.',
+        'Uygulamanın amacı, Ay\'ı gözleyen Müslümanların gözlemlerini kataloglamasına yardımcı olmaktır. Uygulamada Ay\'ın evrelerini, hilal ve kavuşum tarihlerini, Ay\'ın doğuş ve batış saatlerini takip edebilir, hilal görünürlük haritasına bakabilir ve Ay\'ın görüldüğü veya görülmediği günleri fotoğraflarıyla takvime kaydedebilirsiniz.',
     'ru':
-        'Цель приложения — помочь мусульманам, наблюдающим Луну, вести каталог своих наблюдений: записывать, когда, где и как была видна Луна, чтобы следить за началом месяцев исламского календаря.',
+        'Цель приложения — помочь мусульманам, наблюдающим Луну, каталогизировать свои наблюдения. В нём можно следить за фазами Луны, датами хиляля и соединения, временем восхода и захода Луны, смотреть карту видимости хиляля и отмечать в календаре дни, когда Луна была видна или не видна, с фотографиями.',
   },
   // Citação do Alcorão no fim do calendário (Allyson, 2026-12-11):
   // Surah Al-Baqarah 189. O texto em português é exatamente o dele.

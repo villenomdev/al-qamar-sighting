@@ -1,8 +1,10 @@
 // Tela inicial, alinhada à versão web (Allyson, 2026-12-11):
 // caligrafia no topo, data completa serifada dourada, data Hijri,
 // local, Lua realista grande flanqueada por nascer/pôr, nome da
-// fase, iluminação/idade, cartão "Datas das fases", botão de
-// atualizar à direita e cartão "Local de observação".
+// fase, iluminação/idade, cartão "Datas das fases" e botão de
+// atualizar (GPS) à direita. Sem seção "Local de observação" no
+// Início (Allyson, 2026-12-11): trocar de local fica em
+// Configurações > Localização.
 //
 // A localidade vem do estado do app (main.dart) e é persistida em
 // SharedPreferences. Nascer/pôr são calculados com o motor Meeus
@@ -25,7 +27,8 @@ import '../services/location_store.dart';
 import '../services/moon_calculator.dart';
 import '../services/persian_calendar.dart';
 import '../widgets/moon_painter.dart';
-import '../widgets/observation_location_card.dart';
+import '../widgets/phase_dates_card.dart';
+import '../widgets/quran_quote_card.dart';
 import '../widgets/star_pattern_background.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -194,10 +197,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     // Data completa como na web: "sexta-feira, 11 de dezembro de 2026".
-    final fullDate = lowercaseDeInMonthYear(
-      DateFormat('EEEE, d MMMM yyyy', widget.languageCode).format(localNow),
-      widget.languageCode,
-    );
+    final fullDate = fullDateLabel(localNow, widget.languageCode);
     final ageDays = moonAge(nowUtc);
     final illumination = moonIllumination(nowUtc);
     final ageText = NumberFormat('0.0', widget.languageCode).format(ageDays);
@@ -323,87 +323,23 @@ class _HomeScreenState extends State<HomeScreen> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
-                    // Cartão "Datas das fases": título serifado e
-                    // linhas divididas, nome à esquerda e data
-                    // serifada dourada à direita, como na web.
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              _t('phaseDates'),
-                              style: theme.textTheme.titleMedium
-                                  ?.copyWith(fontSize: 18.36),
-                            ),
-                            const SizedBox(height: 8),
-                            for (var i = 0; i < events.length; i++) ...[
-                              if (i > 0)
-                                Divider(
-                                    height: 1,
-                                    color: theme.colorScheme.outline),
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.baseline,
-                                  textBaseline: TextBaseline.alphabetic,
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            _t(events[i].key),
-                                            style: theme.textTheme.bodyMedium
-                                                ?.copyWith(fontSize: 15.3),
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          if (events[i].key == 'urjoon')
-                                            Text(
-                                              _t('urjoonDescription'),
-                                              style: theme.textTheme.bodySmall
-                                                  ?.copyWith(color: dim),
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Flexible(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerRight,
-                                        child: Text(
-                                          events[i].endDate == null
-                                              ? formatLocalDate(events[i].date)
-                                              : formatLocalDateRange(
-                                                  events[i].date,
-                                                  events[i].endDate!),
-                                          style: TextStyle(
-                                            fontFamily: 'serif',
-                                            fontSize: 15.3,
-                                            color: accentBright,
-                                          ),
-                                          softWrap: false,
-                                          textAlign: TextAlign.right,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
+                    // Cartão "Datas das fases" idêntico ao da web:
+                    // nomes numa linha, datas encostadas à direita
+                    // e sem descrição do Urjoon (Allyson, 2026-12-11).
+                    PhaseDatesCard(
+                      title: _t('phaseDates'),
+                      rows: [
+                        for (final event in events)
+                          PhaseDateRowData(
+                            label: _t(event.key),
+                            date: event.endDate == null
+                                ? formatLocalDate(event.date)
+                                : formatLocalDateRange(
+                                    event.date, event.endDate!),
+                            // Só esta linha quebra em duas na web.
+                            allowLabelWrap: event.key == 'monthStart',
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     // Botão atualizar (GPS) sozinho à direita, como na web.
@@ -425,11 +361,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    ObservationLocationCard(
-                      languageCode: widget.languageCode,
-                      location: location,
-                      onLocationChanged: widget.onLocationChanged,
-                    ),
+                    // Citação do Alcorão na parte de baixo do Início,
+                    // abaixo do símbolo circular de atualizar/GPS
+                    // (Allyson, 2026-12-11); saiu do Calendário.
+                    QuranQuoteCard(languageCode: widget.languageCode),
                   ],
                 ),
               ),
@@ -469,15 +404,23 @@ class _RiseSetColumn extends StatelessWidget {
           child: Icon(icon, size: 20, color: accent),
         ),
         const SizedBox(height: 4),
-        Text(
-          time,
-          style: TextStyle(
-            fontFamily: 'serif',
-            fontSize: 24.48,
-            height: 1.0,
-            color: theme.colorScheme.onSurface,
+        // Horário sempre em uma linha, como na web ("06:53",
+        // "19:43"): sem quebra e encolhendo para caber na coluna
+        // mesmo com a Fonte no máximo (18), sem apertar a Lua.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            time,
+            style: TextStyle(
+              fontFamily: 'serif',
+              fontSize: 24.48,
+              height: 1.0,
+              color: theme.colorScheme.onSurface,
+            ),
+            textAlign: TextAlign.center,
+            softWrap: false,
+            maxLines: 1,
           ),
-          textAlign: TextAlign.center,
         ),
         Text(
           label,

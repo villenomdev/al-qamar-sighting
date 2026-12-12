@@ -297,51 +297,48 @@ List<LunarEvent> upcomingLunarEvents(DateTime from,
   return events;
 }
 
-/// Principais fases que ocorrem no mês civil [month] (ano/mês),
-/// para o catálogo entre a grade e a citação na tela do Calendário
-/// (Allyson, 2026-12-11): Crescente (avistamento), Primeiro quarto,
-/// Lua cheia, Último quarto, Urjoon al-qadeem e Conjunção.
+/// Catálogo "Datas das fases" do Calendário, idêntico ao da web
+/// (Allyson, 2026-12-11): sempre UMA lunação, em ordem fixa —
+/// Crescente (avistamento), Primeiro quarto, Lua cheia, Último
+/// quarto, Urjoon al-qadeem e Conjunção — sem filtrar os eventos
+/// que caem no mês mostrado. A lunação escolhida é a cuja
+/// conjunção de abertura tem os dois dias de avistamento do hilal
+/// (dia local da conjunção +1 e +2) mais perto do primeiro dia do
+/// mês mostrado; empate fica com o ciclo anterior. A conjunção de
+/// abertura não é linha do catálogo; a de fechamento (a seguinte)
+/// é, com o Urjoon nos dois dias anteriores a ela. Por isso as
+/// datas podem cair fora do mês (dez/2026: Urjoon 5/6 de jan. e
+/// Conjunção 7 de jan.), um mês com duas conjunções ou duas Luas
+/// cheias mostra só o ciclo vencedor, e um mês sem Lua cheia ou
+/// sem conjunção ainda mostra uma de cada.
 ///
-/// As ocorrências são as que caem no mês mostrado; os intervalos de
-/// dois dias (Crescente e Urjoon) entram também quando só um dos
-/// dias cai no mês, para o catálogo não perder a fase na virada.
-/// Com [longitude], o mês é o mês do calendário local do local de
+/// Com [longitude], os dias são os do calendário local do local de
 /// observação e a conjunção é a verdadeira, como na lista "Datas
-/// das fases"; sem ela, vale o mês em UTC e a conjunção média.
-/// Um mês de 31 dias pode ter duas ocorrências da mesma fase, e
-/// as duas aparecem, em ordem cronológica.
+/// das fases"; sem ela, vale UTC e a conjunção média. Quartos e
+/// Lua cheia são os instantes verdadeiros buscados a partir da
+/// conjunção de abertura.
 List<LunarEvent> lunarEventsInMonth(DateTime month,
     {double? longitude, String? countryCode}) {
-  final offset = longitude == null
-      ? Duration.zero
-      : Duration(
-          minutes:
-              (timezoneOffsetHours(longitude, countryCode: countryCode) * 60)
-                  .round());
-  // Limites do mês como relógio de parede local, guardados em UTC
-  // para comparar com os campos locais de cada evento.
-  final localStart = DateTime.utc(month.year, month.month, 1);
-  final localEnd = DateTime.utc(month.year, month.month + 1, 1);
-  final startUtc = localStart.subtract(offset);
-  final endUtc = localEnd.subtract(offset);
+  final firstDay = DateTime.utc(month.year, month.month, 1);
+  final daysInMonth = DateTime.utc(month.year, month.month + 1, 0).day;
 
-  bool inMonth(DateTime utc) {
+  int serialOf(DateTime utc) {
     final local = longitude == null
         ? utc.toUtc()
         : utcToLocalWallClock(utc, longitude, countryCode: countryCode);
-    return !local.isBefore(localStart) && local.isBefore(localEnd);
+    return DateTime.utc(local.year, local.month, local.day)
+        .difference(DateTime.utc(1970))
+        .inDays;
   }
 
-  bool overlapsMonth(LunarEvent event) =>
-      inMonth(event.date) || (event.endDate != null && inMonth(event.endDate!));
+  final firstSerial = firstDay.difference(DateTime.utc(1970)).inDays;
 
-  final events = <LunarEvent>[];
-
-  // Ciclos de conjunção ao redor do mês: deles saem o Urjoon (dois
-  // dias antes), a Conjunção e o Crescente (avistamento, dois dias
-  // depois), com as mesmas regras da lista "Datas das fases".
-  var cursor = startUtc.subtract(const Duration(days: 4));
-  while (true) {
+  // Candidatas: conjunções de 40 dias antes do mês até 5 dias
+  // depois do fim dele, no máximo 4, como na web.
+  DateTime? opening;
+  var bestScore = 1 << 30;
+  var cursor = firstDay.subtract(const Duration(days: 40));
+  for (var guard = 0; guard < 4; guard++) {
     var conjunction =
         nextConjunction(cursor, longitude: longitude, countryCode: countryCode);
     // Logo depois da conjunção verdadeira e antes da média, o
@@ -354,40 +351,39 @@ List<LunarEvent> lunarEventsInMonth(DateTime month,
         countryCode: countryCode,
       );
     }
-    if (conjunction.isAfter(endUtc.add(const Duration(days: 4)))) break;
-    final urjoonStart = conjunction.subtract(const Duration(days: 2));
-    final crescentStart = conjunction.add(const Duration(days: 1));
-    for (final event in [
-      LunarEvent(
-          'urjoon', urjoonStart, urjoonStart.add(const Duration(days: 1))),
-      LunarEvent('conjunction', conjunction),
-      LunarEvent('crescentSighting', crescentStart,
-          crescentStart.add(const Duration(days: 1))),
-    ]) {
-      if (overlapsMonth(event)) events.add(event);
+    if (conjunction
+        .isAfter(firstDay.add(Duration(days: daysInMonth + 5)))) {
+      break;
     }
-    cursor = conjunction.add(const Duration(minutes: 1));
-  }
-
-  // Quartos e Lua cheia verdadeiros (como na tela inicial): todas
-  // as ocorrências dentro do mês.
-  for (final (key, next) in [
-    ('firstQuarter', nextFirstQuarter),
-    ('fullMoon', nextFullMoon),
-    ('lastQuarter', nextLastQuarter),
-  ]) {
-    var quarterCursor = startUtc.subtract(const Duration(days: 2));
-    while (true) {
-      final date = next(quarterCursor);
-      if (date.isAfter(endUtc.add(const Duration(days: 2)))) break;
-      final event = LunarEvent(key, date);
-      if (overlapsMonth(event)) events.add(event);
-      quarterCursor = date.add(const Duration(minutes: 1));
+    final hilalSerial = serialOf(conjunction) + 1;
+    final score = firstSerial < hilalSerial
+        ? hilalSerial - firstSerial
+        : (firstSerial > hilalSerial + 1
+            ? firstSerial - (hilalSerial + 1)
+            : 0);
+    if (score < bestScore) {
+      bestScore = score;
+      opening = conjunction;
     }
+    cursor = conjunction.add(const Duration(days: 7));
   }
-
-  events.sort((a, b) => a.date.compareTo(b.date));
-  return events;
+  final start = opening ??
+      nextConjunction(firstDay, longitude: longitude, countryCode: countryCode);
+  final next =
+      nextConjunction(start.add(const Duration(days: 7)),
+          longitude: longitude, countryCode: countryCode);
+  final crescentStart = start.add(const Duration(days: 1));
+  final urjoonStart = next.subtract(const Duration(days: 2));
+  return [
+    LunarEvent('crescentSighting', crescentStart,
+        crescentStart.add(const Duration(days: 1))),
+    LunarEvent('firstQuarter', nextFirstQuarter(start)),
+    LunarEvent('fullMoon', nextFullMoon(start)),
+    LunarEvent('lastQuarter', nextLastQuarter(start)),
+    LunarEvent(
+        'urjoon', urjoonStart, urjoonStart.add(const Duration(days: 1))),
+    LunarEvent('conjunction', next),
+  ];
 }
 
 /// Horários aproximados de nascer e pôr da Lua.

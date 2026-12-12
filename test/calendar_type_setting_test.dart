@@ -153,7 +153,7 @@ void main() {
     // O mês e o dia de hoje em persa, calculados pela conversão.
     final now = DateTime.now();
     final persianToday = gregorianToPersian(now);
-    expect(find.text(_expectedMonthLabel(calendarPersian)), findsOneWidget);
+    expect(find.text(_expectedMonthLabel(calendarPersian)), findsNWidgets(2));
     expect(find.text('${persianToday.day}'), findsOneWidget);
     // O rótulo do mês Hijri não aparece no modo Persa.
     expect(find.text(_expectedMonthLabel(calendarHijri)), findsNothing);
@@ -166,7 +166,7 @@ void main() {
 
     final now = DateTime.now();
     final hijriToday = gregorianToHijri(now);
-    expect(find.text(_expectedMonthLabel(calendarHijri)), findsOneWidget);
+    expect(find.text(_expectedMonthLabel(calendarHijri)), findsNWidgets(2));
     expect(find.text('${hijriToday.day}'), findsOneWidget);
   });
 
@@ -177,7 +177,7 @@ void main() {
 
     final now = DateTime.now();
     final persianToday = gregorianToPersian(now);
-    expect(find.text(_expectedMonthLabel(calendarPersian)), findsOneWidget);
+    expect(find.text(_expectedMonthLabel(calendarPersian)), findsNWidgets(2));
     expect(find.text('${persianToday.day}'), findsOneWidget);
   });
 

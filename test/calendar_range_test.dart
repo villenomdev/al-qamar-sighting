@@ -44,36 +44,36 @@ void main() {
 
   testWidgets('navigation goes back before January 2026', (tester) async {
     await _pumpCalendar(tester, initialMonth: DateTime(2026, 1));
-    expect(find.text('Janeiro de 2026'), findsOneWidget);
+    expect(find.text('Janeiro de 2026'), findsNWidgets(2));
 
     await tester.tap(find.byIcon(Icons.chevron_left));
     await tester.pumpAndSettle();
 
     // Antes da expansão, a seta para trás travava em janeiro de 2026.
-    expect(find.text('Dezembro de 2025'), findsOneWidget);
+    expect(find.text('Dezembro de 2025'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('holding an arrow jumps 10 years', (tester) async {
     await _pumpCalendar(tester, initialMonth: DateTime(2026, 12));
-    expect(find.text('Dezembro de 2026'), findsOneWidget);
+    expect(find.text('Dezembro de 2026'), findsNWidgets(2));
 
     await tester.longPress(find.byIcon(Icons.chevron_left));
     await tester.pumpAndSettle();
-    expect(find.text('Dezembro de 2016'), findsOneWidget);
+    expect(find.text('Dezembro de 2016'), findsNWidgets(2));
 
     await tester.longPress(find.byIcon(Icons.chevron_right));
     await tester.pumpAndSettle();
     await tester.longPress(find.byIcon(Icons.chevron_right));
     await tester.pumpAndSettle();
-    expect(find.text('Dezembro de 2036'), findsOneWidget);
+    expect(find.text('Dezembro de 2036'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('navigation stops at January 1800 and December 2200',
       (tester) async {
     await _pumpCalendar(tester, initialMonth: DateTime(1800, 1));
-    expect(find.text('Janeiro de 1800'), findsOneWidget);
+    expect(find.text('Janeiro de 1800'), findsNWidgets(2));
     final back = tester.widget<IconButton>(
       find.ancestor(
         of: find.byIcon(Icons.chevron_left),
@@ -84,7 +84,7 @@ void main() {
         reason: 'back arrow must be disabled at the minimum month');
 
     await _pumpCalendar(tester, initialMonth: DateTime(2200, 12));
-    expect(find.text('Dezembro de 2200'), findsOneWidget);
+    expect(find.text('Dezembro de 2200'), findsNWidgets(2));
     final forward = tester.widget<IconButton>(
       find.ancestor(
         of: find.byIcon(Icons.chevron_right),

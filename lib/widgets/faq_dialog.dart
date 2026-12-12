@@ -65,7 +65,7 @@ class _FaqSheetState extends State<_FaqSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      tKey('help'),
+                      tKey('faqTitle'),
                       style:
                           theme.textTheme.titleLarge?.copyWith(fontSize: 20.4),
                     ),

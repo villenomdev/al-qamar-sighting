@@ -1,9 +1,9 @@
-// Tests for Allyson's 2026-12-11 request: the empty space at the
-// bottom of the Calendar screen (the scroll space that lets the
-// header disappear) holds a Quran quote — Surah Al-Baqarah 189 —
-// in a Card styled like the other blocks of the app (the theme Card,
-// same as the "Datas das fases" rows on the home screen and the
-// Settings options), with the quote in the app's 8 languages.
+// Tests for Allyson's 2026-12-11 request: the Quran quote card
+// (Surah Al-Baqarah 189) moved from the bottom of the Calendar to
+// the bottom of Home, below the circular refresh/GPS symbol, with
+// the same appearance (theme Card, gold diamond, centered serif
+// text, gold reference) and all language versions. It must no
+// longer appear on the Calendar.
 import 'package:al_qamar_sighting/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,25 +19,26 @@ Future<void> _pumpApp(WidgetTester tester, {String language = 'pt'}) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _openCalendar(WidgetTester tester) async {
-  await _pumpApp(tester);
-  await tester.tap(find.text('Calendário'));
-  await tester.pumpAndSettle();
-  // Rola até o fim: a citação fica no espaço ao fundo do calendário.
-  await tester.drag(find.byType(CustomScrollView), const Offset(0, -800));
+Future<void> _showQuoteOnHome(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.byKey(const Key('quranQuote')),
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('calendar shows the Quran quote at the bottom, in a Card',
+  testWidgets('home shows the Quran quote below the refresh symbol',
       (tester) async {
-    await _openCalendar(tester);
+    await _pumpApp(tester);
+    await _showQuoteOnHome(tester);
 
     // Texto em português exatamente como o Allyson escreveu.
     expect(
       find.textContaining('Perguntam-te pelas luas crescentes'),
       findsOneWidget,
-      reason: 'the calendar bottom must show the Al-Baqarah 189 quote',
+      reason: 'the home bottom must show the Al-Baqarah 189 quote',
     );
     expect(
       find.text('— Surah Al-Baqarah 189'),
@@ -54,10 +55,29 @@ void main() {
     expect(card, findsOneWidget,
         reason: 'the quote must be inside a theme Card');
 
+    // Abaixo do símbolo circular de atualizar/GPS.
+    expect(
+      tester.getTopLeft(find.byKey(const Key('quranQuote'))).dy,
+      greaterThan(tester.getTopLeft(find.byIcon(Icons.refresh)).dy),
+      reason: 'the quote must sit below the refresh/GPS symbol',
+    );
+
+    // E não aparece mais no Calendário.
+    await tester.tap(find.text('Calendário'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('quranQuote')), findsNothing,
+        reason: 'the quote must be gone from the Calendar');
+    expect(
+      find.textContaining('Perguntam-te pelas luas crescentes'),
+      findsNothing,
+    );
+
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('calendar quote is translated when the language changes',
+  testWidgets('home quote is translated when the language changes',
       (tester) async {
     SharedPreferences.setMockInitialValues({'language_code': 'en'});
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -66,10 +86,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const AlQamarApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Calendar'));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -800));
-    await tester.pumpAndSettle();
+    await _showQuoteOnHome(tester);
 
     expect(
       find.textContaining('They ask you about the crescent moons'),

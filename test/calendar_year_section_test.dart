@@ -57,7 +57,7 @@ void main() {
   testWidgets('year section is hidden until the title is tapped',
       (tester) async {
     await _pumpCalendar(tester, initialMonth: DateTime(2026, 12));
-    expect(find.text('Dezembro de 2026'), findsOneWidget);
+    expect(find.text('Dezembro de 2026'), findsNWidgets(2));
 
     // Escondida por padrão: nada da seção aparece.
     expect(find.byKey(const Key('calendarYearSection')), findsNothing);
@@ -80,10 +80,10 @@ void main() {
     expect(find.byKey(const Key('calendarYearSection')), findsNothing);
     await tester.tap(find.byIcon(Icons.chevron_right));
     await tester.pumpAndSettle();
-    expect(find.text('Janeiro de 2027'), findsOneWidget);
+    expect(find.text('Janeiro de 2027'), findsNWidgets(2));
     await tester.longPress(find.byIcon(Icons.chevron_left));
     await tester.pumpAndSettle();
-    expect(find.text('Janeiro de 2017'), findsOneWidget);
+    expect(find.text('Janeiro de 2017'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
@@ -96,23 +96,23 @@ void main() {
       '2030',
     );
     await tester.pumpAndSettle();
-    expect(find.text('Dezembro de 2030'), findsOneWidget);
+    expect(find.text('Dezembro de 2030'), findsNWidgets(2));
     expect(_yearFieldText(tester), '2030');
 
     await tester.tap(find.byKey(const Key('calendarYearForward')));
     await tester.pumpAndSettle();
-    expect(find.text('Dezembro de 2031'), findsOneWidget);
+    expect(find.text('Dezembro de 2031'), findsNWidgets(2));
     expect(_yearFieldText(tester), '2031');
 
     await tester.tap(find.byKey(const Key('calendarYearBack')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('calendarYearBack')));
     await tester.pumpAndSettle();
-    expect(find.text('Dezembro de 2029'), findsOneWidget);
+    expect(find.text('Dezembro de 2029'), findsNWidgets(2));
 
     await tester.tap(find.byKey(const Key('calendarTodayButton')));
     await tester.pumpAndSettle();
-    expect(find.text(monthYearLabel(DateTime.now(), 'pt')), findsOneWidget);
+    expect(find.text(monthYearLabel(DateTime.now(), 'pt')), findsNWidgets(2));
     expect(_yearFieldText(tester), '${DateTime.now().year}');
     expect(tester.takeException(), isNull);
   });
@@ -126,7 +126,7 @@ void main() {
       '1000',
     );
     await tester.pumpAndSettle();
-    expect(find.text('Janeiro de 1800'), findsOneWidget);
+    expect(find.text('Janeiro de 1800'), findsNWidgets(2));
     expect(_yearFieldText(tester), '1800');
 
     await tester.enterText(
@@ -134,7 +134,7 @@ void main() {
       '9999',
     );
     await tester.pumpAndSettle();
-    expect(find.text('Dezembro de 2200'), findsOneWidget);
+    expect(find.text('Dezembro de 2200'), findsNWidgets(2));
     expect(_yearFieldText(tester), '2200');
     expect(find.textContaining('1000-9999'), findsNothing);
     expect(tester.takeException(), isNull);
