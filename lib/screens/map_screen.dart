@@ -136,27 +136,28 @@ class _MapScreenState extends State<MapScreen> {
     _generate();
   }
 
-  /// "Baixar mapa" (Allyson, 2026-12-11): abre o diálogo do
-  /// sistema para o usuário escolher onde salvar a imagem
-  /// (file_picker saveFile com os bytes do PNG, via SAF no
-  /// Android), em vez de salvar em silêncio na pasta privada do
-  /// app e mostrar o caminho cru. Cancelar não mostra nada;
-  /// salvar mostra só a confirmação curta, sem caminho.
+  /// "Baixar mapa" (Allyson, 2026-12-11/12): gera a imagem no
+  /// formato idêntico ao da referência/web — fundo azul-marinho,
+  /// título dourado, "Na noite de ...", linha da conjunção, mapa
+  /// em largura total, legenda 3x2 e rodapé — e abre o diálogo do
+  /// sistema para o usuário escolher onde salvar (file_picker
+  /// saveFile com os bytes do PNG, via SAF no Android). O cabeçalho
+  /// completo é só da imagem baixada: na tela continua só o título
+  /// e a data centrada. Cancelar não mostra nada; salvar mostra só
+  /// a confirmação curta, sem caminho.
   Future<void> _downloadMap() async {
-    if (_zones == null) return;
+    if (_zones == null || _conjunctionUtc == null || _eveningDate == null) {
+      return;
+    }
     try {
-      final boundary =
-          _mapKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary == null) return;
-      final image = await boundary.toImage(pixelRatio: 2.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) return;
+      final bytes = await _renderExportPng();
+      if (bytes == null) return;
       final savedPath = await FilePicker.platform.saveFile(
         dialogTitle: _t('downloadMap'),
         fileName: 'al-qamar-visibility-map-$_year-$_month.png',
         type: FileType.custom,
         allowedExtensions: ['png'],
-        bytes: byteData.buffer.asUint8List(),
+        bytes: bytes,
       );
       if (savedPath == null || !mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -168,6 +169,61 @@ class _MapScreenState extends State<MapScreen> {
           SnackBar(content: Text(_t('mapDownloadFailed'))),
         );
       }
+    }
+  }
+
+  /// Renderiza o cartão de exportação fora da tela em 1024x597 e
+  /// captura em 2x: PNG final de 2048x1194, como a referência.
+  Future<Uint8List?> _renderExportPng() async {
+    final eveningFormat = DateFormat.yMMMMEEEEd(widget.languageCode);
+    final conjunction = _conjunctionUtc!;
+    final conjunctionLine = '${_t('conjunctionLabel')}: '
+        '${DateFormat.EEEE(widget.languageCode).format(conjunction)}, '
+        '${DateFormat('dd/MM/yyyy, HH:mm').format(conjunction)} UTC';
+    final exportKey = GlobalKey();
+    final entry = OverlayEntry(
+      builder: (context) => Positioned(
+        left: -4096,
+        top: 0,
+        child: Directionality(
+          textDirection: Directionality.of(this.context),
+          child: Material(
+            type: MaterialType.transparency,
+            child: RepaintBoundary(
+              key: exportKey,
+              child: MapExportCard(
+                zones: _zones!,
+                location: widget.location,
+                title: _t('mapExportTitle')
+                    .replaceAll('{month}', _t(hijriMonthKeys[_month - 1]))
+                    .replaceAll('{year}', '$_year'),
+                subtitle: '${_t('inTheEvening')} '
+                    '${lowercaseDeInMonthYear(eveningFormat.format(_eveningDate!), widget.languageCode)}',
+                conjunctionLine: conjunctionLine,
+                legendLabels: [
+                  for (final zone in VisibilityZone.values)
+                    _t(zoneLabelKey(zone)),
+                ],
+                footer: 'Al-Qamar Sighting · '
+                    '${_t('criterion')}: ${_t('criterionOdeh')}',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Overlay.of(context).insert(entry);
+    try {
+      WidgetsBinding.instance.scheduleFrame();
+      await WidgetsBinding.instance.endOfFrame;
+      final boundary = exportKey.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
+      if (boundary == null) return null;
+      final image = await boundary.toImage(pixelRatio: 2.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      return byteData?.buffer.asUint8List();
+    } finally {
+      entry.remove();
     }
   }
 
@@ -981,4 +1037,165 @@ class _MapOverlayPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MapOverlayPainter oldDelegate) =>
       oldDelegate.location != location;
+}
+
+/// Cartão de exportação do "Baixar mapa": imagem idêntica à da
+/// referência/web (Allyson, 2026-12-12). Fundo azul-marinho,
+/// título serifado dourado centrado, "Na noite de ...", linha da
+/// conjunção apagada, mapa Odeh em largura total, legenda em
+/// 3 colunas x 2 linhas e rodapé à direita. Tamanho lógico
+/// 1024x597; capturado em 2x gera PNG de 2048x1194.
+/// O cabeçalho completo existe só aqui: na tela do Mapa continua
+/// só o título e a data centrada.
+class MapExportCard extends StatelessWidget {
+  final List<int> zones;
+  final AppLocation location;
+  final String title;
+  final String subtitle;
+  final String conjunctionLine;
+  final List<String> legendLabels;
+  final String footer;
+
+  const MapExportCard({
+    super.key,
+    required this.zones,
+    required this.location,
+    required this.title,
+    required this.subtitle,
+    required this.conjunctionLine,
+    required this.legendLabels,
+    required this.footer,
+  });
+
+  static const double exportWidth = 1024;
+  static const double exportHeight = 597;
+
+  @override
+  Widget build(BuildContext context) {
+    const navy = Color(0xFF071631);
+    const gold = Color(0xFFECD27C);
+    const cream = Color(0xFFF0E3B2);
+    const muted = Color(0xFF9DB1D6);
+    return Container(
+      width: exportWidth,
+      height: exportHeight,
+      color: navy,
+      padding: const EdgeInsets.fromLTRB(25, 16, 25, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFamily: 'serif',
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: gold,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 17, color: cream),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            conjunctionLine,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14.5, color: muted),
+          ),
+          const SizedBox(height: 12),
+          // Mapa em largura total, mesma proporção da referência.
+          SizedBox(
+            height: 378,
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF8FB0D8),
+                border: Border.all(color: const Color(0xFFD4AF37).withOpacity(0.4)),
+              ),
+              child: Stack(
+                children: [
+                  const Positioned.fill(
+                    child: CustomPaint(
+                      painter: _MapBasePainter(),
+                      isComplex: true,
+                      willChange: false,
+                      child: SizedBox.expand(),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: VisibilityMapPainter(zones: zones),
+                      isComplex: true,
+                      willChange: false,
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _MapOverlayPainter(location: location),
+                      isComplex: true,
+                      willChange: false,
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          // Legenda 3 colunas x 2 linhas, como a referência.
+          for (var row = 0; row < 2; row++) ...[
+            Row(
+              children: [
+                for (var col = 0; col < 3; col++)
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 13,
+                          height: 13,
+                          decoration: BoxDecoration(
+                            color: zoneColor(
+                                VisibilityZone.values[row * 3 + col]),
+                            border: Border.all(
+                                color: const Color(0xFF9DB1D6)
+                                    .withOpacity(0.5)),
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            '${legendLabels[row * 3 + col]}.',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 14.5, color: cream),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            if (row == 0) const SizedBox(height: 10),
+          ],
+          const Spacer(),
+          Text(
+            footer,
+            textAlign: TextAlign.end,
+            style: const TextStyle(fontSize: 13, color: muted),
+          ),
+        ],
+      ),
+    );
+  }
 }

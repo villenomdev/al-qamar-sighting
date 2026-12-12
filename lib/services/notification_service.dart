@@ -3,9 +3,16 @@
 //
 // A permissão de notificações é pedida no momento em que o usuário
 // cria um lembrete ou ativa um alerta de fase (nunca na abertura do
-// app). No Android também é pedida a permissão de alarmes exatos
-// (SCHEDULE_EXACT_ALARM) para o lembrete tocar na hora escolhida;
-// sem ela, o agendamento cai para o modo inexato em vez de falhar.
+// app). Os alarmes são exatos: o manifesto declara USE_EXACT_ALARM
+// (concedida automaticamente, pois lembretes são função central do
+// app). Antes era SCHEDULE_EXACT_ALARM, que o Android 14+ nega por
+// padrão: o agendamento caía para alarmes inexatos e o gerenciamento
+// de bateria podia adiá-los indefinidamente — os lembretes "não
+// funcionavam" no aparelho (Allyson, 2026-12-12). Se mesmo assim o
+// alarme exato estiver indisponível (permissão revogada nas
+// configurações), o agendamento cai para o modo inexato em vez de
+// falhar, e a falha de agendamento é reportada à interface em vez
+// de engolida em silêncio.
 //
 // Os instantes são agendados em UTC: a data/hora escolhida pelo
 // usuário (hora local do aparelho) e as datas das fases (instantes
@@ -31,6 +38,20 @@ const int kPhaseAlertCycles = 6;
 
 const int _phaseNotificationBaseId = 10000;
 const int _customNotificationBaseId = 20000;
+const int _testNotificationId = 30000;
+
+/// ID de notificação estável de um lembrete do usuário, derivado do
+/// id com FNV-1a. String.hashCode não é garantido estável entre
+/// execuções/versões, o que podia fazer o cancelamento mirar um ID
+/// diferente do agendado.
+int customReminderNotificationId(String reminderId) {
+  var hash = 0x811c9dc5;
+  for (final unit in reminderId.codeUnits) {
+    hash ^= unit;
+    hash = (hash * 0x01000193) & 0xffffffff;
+  }
+  return _customNotificationBaseId + (hash % 1000000);
+}
 
 /// Próximas [count] ocorrências futuras da fase [phaseKey] a partir
 /// de [from], usando as mesmas datas da lista "Datas das fases".
@@ -68,14 +89,16 @@ abstract class ReminderNotificationScheduler {
   Future<bool> requestPermission();
 
   /// Reagenda os alertas das fases escolhidas (cancela os anteriores).
-  Future<void> schedulePhaseAlerts({
+  /// Devolve false se o sistema recusou o agendamento.
+  Future<bool> schedulePhaseAlerts({
     required Set<String> phaseAlerts,
     required String languageCode,
     required AppLocation location,
   });
 
-  /// Agenda (ou reagenda) um lembrete do usuário.
-  Future<void> scheduleReminder(
+  /// Agenda (ou reagenda) um lembrete do usuário. Devolve false se
+  /// o sistema recusou o agendamento.
+  Future<bool> scheduleReminder(
     UserReminder reminder, {
     required String languageCode,
   });
@@ -83,8 +106,13 @@ abstract class ReminderNotificationScheduler {
   /// Cancela a notificação de um lembrete do usuário.
   Future<void> cancelReminder(UserReminder reminder);
 
+  /// Mostra uma notificação imediata de teste, para o usuário
+  /// confirmar que as notificações chegam. Pede a permissão antes,
+  /// como na criação de um lembrete. Devolve se foi mostrada.
+  Future<bool> showTestNotification({required String languageCode});
+
   /// Cancela tudo e reagenda alertas e lembretes (usado ao abrir o
-  /// app e ao importar um backup).
+  /// app, ao voltar para ele e ao importar um backup).
   Future<void> rescheduleAll(
     ReminderData data, {
     required String languageCode,
@@ -103,7 +131,7 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
     if (_initialized) return;
     tz_data.initializeTimeZones();
     const settings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      android: AndroidInitializationSettings('@drawable/ic_notification'),
       iOS: DarwinInitializationSettings(
         requestAlertPermission: false,
         requestBadgePermission: false,
@@ -195,14 +223,14 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
     }
   }
 
-  Future<void> _zonedSchedule({
+  Future<bool> _zonedSchedule({
     required int id,
     required String title,
     required String body,
     required DateTime dateTime,
     required String languageCode,
   }) async {
-    if (!dateTime.isAfter(DateTime.now())) return;
+    if (!dateTime.isAfter(DateTime.now())) return true;
     final scheduled = tz.TZDateTime.from(dateTime.toUtc(), tz.UTC);
     try {
       await _plugin.zonedSchedule(
@@ -215,6 +243,7 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
             UILocalNotificationDateInterpretation.absoluteTime,
         androidScheduleMode: await _scheduleMode(),
       );
+      return true;
     } on PlatformException catch (e) {
       // Sem permissão de alarme exato o modo exato é recusado:
       // reagenda no modo inexato em vez de perder o lembrete.
@@ -229,6 +258,7 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
             UILocalNotificationDateInterpretation.absoluteTime,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
+      return true;
     }
   }
 
@@ -238,10 +268,10 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
       cycle;
 
   int _customNotificationId(UserReminder reminder) =>
-      _customNotificationBaseId + (reminder.id.hashCode.abs() % 1000000);
+      customReminderNotificationId(reminder.id);
 
   @override
-  Future<void> schedulePhaseAlerts({
+  Future<bool> schedulePhaseAlerts({
     required Set<String> phaseAlerts,
     required String languageCode,
     required AppLocation location,
@@ -253,6 +283,7 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
           await _plugin.cancel(_phaseNotificationId(phaseKey, cycle));
         }
       }
+      var ok = true;
       final now = DateTime.now();
       for (final phaseKey in phaseAlerts) {
         if (!isValidMoonPhaseAlertKey(phaseKey)) continue;
@@ -262,32 +293,38 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
           longitude: location.longitude,
         );
         for (var cycle = 0; cycle < occurrences.length; cycle++) {
-          await _zonedSchedule(
+          ok = await _zonedSchedule(
             id: _phaseNotificationId(phaseKey, cycle),
             title: t(phaseKey, languageCode),
             body: t('phaseAlertBody', languageCode),
             dateTime: occurrences[cycle],
             languageCode: languageCode,
-          );
+          ) &&
+              ok;
         }
       }
+      return ok;
     } on MissingPluginException {
       // Sem plugin nativo (testes, desktop): nada a agendar.
-    } on PlatformException {
+      return false;
+    } on PlatformException catch (e) {
       // Falha do sistema de notificações não deve derrubar o app;
       // os lembretes continuam salvos e são reagendados depois.
+      // Mas ela é registrada e reportada, não engolida em silêncio.
+      debugPrint('schedulePhaseAlerts failed: $e');
+      return false;
     }
   }
 
   @override
-  Future<void> scheduleReminder(
+  Future<bool> scheduleReminder(
     UserReminder reminder, {
     required String languageCode,
   }) async {
     try {
       await _ensureInitialized();
       await _plugin.cancel(_customNotificationId(reminder));
-      await _zonedSchedule(
+      return await _zonedSchedule(
         id: _customNotificationId(reminder),
         title: t('reminder', languageCode),
         body: reminder.text,
@@ -296,8 +333,33 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
       );
     } on MissingPluginException {
       // Sem plugin nativo (testes, desktop): nada a agendar.
-    } on PlatformException {
-      // Idem schedulePhaseAlerts: o lembrete continua salvo.
+      return false;
+    } on PlatformException catch (e) {
+      // Idem schedulePhaseAlerts: o lembrete continua salvo, mas a
+      // falha é registrada e reportada à interface.
+      debugPrint('scheduleReminder failed: $e');
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> showTestNotification({required String languageCode}) async {
+    try {
+      final granted = await requestPermission();
+      if (!granted) return false;
+      await _ensureInitialized();
+      await _plugin.show(
+        _testNotificationId,
+        t('reminder', languageCode),
+        t('testNotificationBody', languageCode),
+        _details(languageCode),
+      );
+      return true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException catch (e) {
+      debugPrint('showTestNotification failed: $e');
+      return false;
     }
   }
 
@@ -308,8 +370,8 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
       await _plugin.cancel(_customNotificationId(reminder));
     } on MissingPluginException {
       // Sem plugin nativo: nada a cancelar.
-    } on PlatformException {
-      // Idem schedulePhaseAlerts.
+    } on PlatformException catch (e) {
+      debugPrint('cancelReminder failed: $e');
     }
   }
 

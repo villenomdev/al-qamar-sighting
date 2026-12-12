@@ -401,4 +401,55 @@ void main() {
     expect(identical(images[0], images[2]), isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+      'calendar moons are centered, larger, without gold envelope',
+      (tester) async {
+    // Allyson, 2026-12-12: Luas do Calendário descentradas e
+    // cortadas, foto pouco nítida e envólucro dourado; blocos
+    // maiores para a Lua caber melhor.
+    MoonWidget.debugResetMoonTextureCache();
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(themeDefault),
+        home: CalendarScreen(
+          languageCode: 'pt',
+          initialMonth: DateTime(2026, 12),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(MoonWidget.cacheScale, 4.0,
+        reason: 'cached moons render at 4x for sharpness');
+    final numberRect = tester.getRect(find.text('12').first);
+    final moons = find.byType(MoonWidget);
+    var checked = 0;
+    for (var i = 0; i < moons.evaluate().length; i++) {
+      final widget = tester.widget<MoonWidget>(moons.at(i));
+      expect(widget.ring, isFalse,
+          reason: 'no gold envelope in calendar/catalog moons');
+      expect(widget.rim, isFalse,
+          reason: 'no gold rim in calendar/catalog moons');
+      final rect = tester.getRect(moons.at(i));
+      if ((rect.center.dx - numberRect.center.dx).abs() < 30 &&
+          rect.top > numberRect.bottom &&
+          rect.top < numberRect.bottom + 80) {
+        // Moon of the day-12 cell: centered under the number and
+        // larger than before (blocks enlarged, spacing reduced).
+        expect((rect.center.dx - numberRect.center.dx).abs(),
+            lessThan(1.5),
+            reason: 'moon centered horizontally in its cell');
+        expect(rect.width, greaterThanOrEqualTo(40),
+            reason: 'enlarged block fits a larger moon');
+        checked++;
+      }
+    }
+    expect(checked, 1, reason: 'day-12 moon found below its number');
+    expect(tester.takeException(), isNull);
+  });
 }

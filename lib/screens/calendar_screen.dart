@@ -311,9 +311,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   : _formatPhaseDateRange(event.date, event.endDate!),
               leading: MoonWidget(
                 date: event.date,
-                size: 36,
+                size: 40,
                 latitude: widget.latitude,
-                ring: true,
+                rim: false,
               ),
             ),
         ],
@@ -981,17 +981,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
+                  padding: const EdgeInsets.fromLTRB(2, 12, 2, 12),
                   sliver: SliverGrid(
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 7,
-                      mainAxisSpacing: 8,
-                      crossAxisSpacing: 8,
-                      // Blocos como os da web (Allyson, 2026-12-11):
-                      // mais altos que largos, número do dia no topo
-                      // e a Lua realista abaixo dele.
-                      childAspectRatio: 0.68,
+                      mainAxisSpacing: 6,
+                      crossAxisSpacing: 6,
+                      // Blocos maiores para a Lua caber melhor
+                      // (Allyson, 2026-12-12): espaçamento menor e
+                      // blocos mais altos, número do dia no topo e
+                      // a Lua realista centrada abaixo dele.
+                      childAspectRatio: 0.62,
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
@@ -1016,8 +1017,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               builder: (context, constraints) {
                                 // Lua do tamanho do bloco: cresce em telas largas
                                 // e encolhe nas estreitas, sem estourar o bloco.
-                                final moonSize = (constraints.maxWidth - 10)
-                                    .clamp(28.0, 42.0);
+                                final moonSize = (constraints.maxWidth - 8)
+                                    .clamp(30.0, 48.0);
                                 final scheme = Theme.of(context).colorScheme;
                                 return Container(
                                   decoration: BoxDecoration(
@@ -1075,13 +1076,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                                 ),
                                           ),
                                           const SizedBox(height: 3),
-                                          // Lua realista (foto da web) com
-                                          // anel dourado, abaixo do número.
+                                          // Lua realista (foto da web),
+                                          // centrada abaixo do número e
+                                          // sem o envólucro dourado
+                                          // (Allyson, 2026-12-12).
                                           MoonWidget(
                                             date: day,
                                             size: moonSize,
                                             latitude: widget.latitude,
-                                            ring: true,
+                                            rim: false,
                                           ),
                                         ],
                                       ),

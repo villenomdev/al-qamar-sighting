@@ -13,6 +13,7 @@ import '../l10n/strings.dart';
 import '../models/calendar_type.dart';
 import '../models/location.dart';
 import '../models/reminder.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/location_picker.dart';
 import '../widgets/star_pattern_background.dart';
@@ -40,6 +41,7 @@ class SettingsScreen extends StatelessWidget {
   final List<UserReminder> reminders;
   final Future<bool> Function(UserReminder)? onReminderCreated;
   final ValueChanged<UserReminder>? onReminderDeleted;
+  final Future<bool> Function()? onTestNotification;
   final Color? calligraphyColor;
 
   const SettingsScreen({
@@ -61,6 +63,7 @@ class SettingsScreen extends StatelessWidget {
     this.reminders = const [],
     this.onReminderCreated,
     this.onReminderDeleted,
+    this.onTestNotification,
     this.calligraphyColor,
   });
 
@@ -199,6 +202,7 @@ class SettingsScreen extends StatelessWidget {
                   CheckboxListTile(
                     key: Key('phaseAlert-$phaseKey'),
                     title: Text(_t(phaseKey)),
+                    subtitle: Text(_nextPhaseAlertLabel(phaseKey)),
                     value: selected.contains(phaseKey),
                     onChanged: (value) async {
                       if (value == null) return;
@@ -213,7 +217,7 @@ class SettingsScreen extends StatelessWidget {
                               ?.call(Set<String>.of(selected)) ??
                           true;
                       if (!granted && value && context.mounted) {
-                        _showMessage(context, 'notificationPermissionDenied');
+                        _showMessage(context, 'reminderScheduleFailed');
                       }
                     },
                   ),
@@ -244,12 +248,33 @@ class SettingsScreen extends StatelessWidget {
     if (!context.mounted) return;
     _showMessage(
       context,
-      granted ? 'reminderCreated' : 'notificationPermissionDenied',
+      granted ? 'reminderCreated' : 'reminderScheduleFailed',
     );
   }
 
   String _reminderDateTimeLabel(UserReminder reminder) =>
       DateFormat.yMd(languageCode).add_jm().format(reminder.dateTime);
+
+  /// Data/hora do próximo alerta da fase, mostrada no diálogo para
+  /// o usuário saber quando a notificação vai tocar.
+  String _nextPhaseAlertLabel(String phaseKey) {
+    final occurrences = nextPhaseAlertOccurrences(
+      phaseKey,
+      from: DateTime.now(),
+      longitude: location.longitude,
+      count: 1,
+    );
+    if (occurrences.isEmpty) return '';
+    return DateFormat.yMd(languageCode)
+        .add_jm()
+        .format(occurrences.first.toLocal());
+  }
+
+  Future<void> _testNotification(BuildContext context) async {
+    final shown = await onTestNotification?.call() ?? false;
+    if (!context.mounted) return;
+    if (!shown) _showMessage(context, 'reminderScheduleFailed');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -429,6 +454,18 @@ class SettingsScreen extends StatelessWidget {
                       trailing: Icon(Icons.keyboard_arrow_down,
                           size: 18, color: theme.colorScheme.primary),
                       onTap: () => _createReminder(context),
+                    ),
+                  ),
+                  Card(
+                    child: ListTile(
+                      key: const Key('testNotificationTile'),
+                      leading: const Icon(Icons.notifications_outlined,
+                          size: 19),
+                      title: Text(_t('testNotification')),
+                      subtitle: Text(_t('testNotificationSubtitle')),
+                      trailing: Icon(Icons.keyboard_arrow_down,
+                          size: 18, color: theme.colorScheme.primary),
+                      onTap: () => _testNotification(context),
                     ),
                   ),
                   for (final reminder in [

@@ -30,9 +30,15 @@ class MoonPainter extends CustomPainter {
   /// disco, como o `flip` da versão web.
   final double latitude;
 
-  /// Anel externo dourado com brilho, usado nas Luas pequenas
-  /// (calendário e catálogo), como o box-shadow da web.
+  /// Anel externo dourado com brilho. Não é mais usado no
+  /// Calendário nem no catálogo (Allyson, 2026-12-12: remover o
+  /// envólucro dourado); mantido no pintor para uso futuro.
   final bool ring;
+
+  /// Filete dourado fino no limbo do disco. Desligado no
+  /// Calendário e no catálogo, junto com o anel; o Início e a
+  /// folha do dia mantêm o filete da versão web.
+  final bool rim;
 
   /// Foto de Lua cheia da versão web; nula enquanto carrega ou se
   /// o asset não estiver presente (usa o desenho pintado).
@@ -42,13 +48,16 @@ class MoonPainter extends CustomPainter {
     required this.phaseFraction,
     this.latitude = -8.05,
     this.ring = false,
+    this.rim = true,
     this.texture,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final r = math.min(size.width, size.height) / 2;
+    // Margem de 1px: o disco inteiro cabe no widget, sem corte
+    // nas bordas (Allyson, 2026-12-12: Luas cortadas/descentradas).
+    final r = math.min(size.width, size.height) / 2 - 1;
     final discRect = Rect.fromCircle(center: center, radius: r);
 
     // Anel externo das Luas pequenas (web: 0 0 0 2px dourado 70% +
@@ -110,7 +119,7 @@ class MoonPainter extends CustomPainter {
     if (texture != null) {
       _paintPhoto(canvas, center, r, discRect, litPath);
       canvas.restore();
-      _paintRim(canvas, center, r);
+      if (rim) _paintRim(canvas, center, r);
       return;
     }
 
@@ -154,7 +163,7 @@ class MoonPainter extends CustomPainter {
     }
 
     canvas.restore();
-    _paintRim(canvas, center, r);
+    if (rim) _paintRim(canvas, center, r);
   }
 
   /// Foto realista da web sombreada pela fase: imagem recortada
@@ -169,11 +178,17 @@ class MoonPainter extends CustomPainter {
     Path litPath,
   ) {
     final tex = texture!;
-    final srcSide = math.min(tex.width, tex.height).toDouble();
+    // O disco na foto NÃO está centrado no quadro: medido na
+    // textura 1188x1200, o centro do disco fica em ~(608, 602) e
+    // o diâmetro é ~1180px, encostando na borda direita. Recortar
+    // o quadrado central do quadro deslocava a Lua dentro do
+    // círculo e cortava um lado (prints de Allyson, 2026-12-12).
+    // O recorte é o próprio disco medido, então o limbo da foto
+    // coincide com o círculo desenhado, centrado.
     final src = Rect.fromCenter(
-      center: Offset(tex.width / 2, tex.height / 2),
-      width: srcSide,
-      height: srcSide,
+      center: Offset(tex.width * 0.512, tex.height * 0.501),
+      width: tex.height * 0.983,
+      height: tex.height * 0.983,
     );
     canvas.drawImageRect(
       tex,
@@ -255,6 +270,7 @@ class MoonPainter extends CustomPainter {
       oldDelegate.phaseFraction != phaseFraction ||
       oldDelegate.latitude != latitude ||
       oldDelegate.ring != ring ||
+      oldDelegate.rim != rim ||
       oldDelegate.texture != texture;
 }
 
@@ -268,12 +284,13 @@ class MoonPainter extends CustomPainter {
 /// filtro de cor e sombras desfocadas a cada quadro da rolagem,
 /// o que causava a lentidão e o "fantasma" no vídeo dele. A
 /// aparência é a mesma: a imagem em cache é o próprio
-/// [MoonPainter] desenhado fora da tela em 3x.
+/// [MoonPainter] desenhado fora da tela em 4x.
 class MoonWidget extends StatefulWidget {
   final DateTime date;
   final double size;
   final double latitude;
   final bool ring;
+  final bool rim;
 
   const MoonWidget({
     super.key,
@@ -281,6 +298,7 @@ class MoonWidget extends StatefulWidget {
     this.size = 220,
     this.latitude = -8.05,
     this.ring = false,
+    this.rim = true,
   });
 
   /// Foto da Lua da versão web, carregada uma vez e compartilhada
@@ -303,6 +321,9 @@ class MoonWidget extends StatefulWidget {
 
   @visibleForTesting
   static int get debugMoonImageCacheSize => _imageCache.length;
+
+  /// Escala de pré-renderização do cache (nitidez em telas densas).
+  static const double cacheScale = 4.0;
 
   static Future<ui.Image?> _loadTexture() {
     return _textureFuture ??= () async {
@@ -341,7 +362,7 @@ class _MoonWidgetState extends State<MoonWidget> {
     // telas reaproveitam a mesma imagem.
     final phaseKey = (phase * 720).round();
     return '$phaseKey-${widget.size.round()}-'
-        '${widget.latitude < 0 ? 's' : 'n'}-${widget.ring}';
+        '${widget.latitude < 0 ? 's' : 'n'}-${widget.ring}-${widget.rim}';
   }
 
   @override
@@ -356,7 +377,8 @@ class _MoonWidgetState extends State<MoonWidget> {
     if (oldWidget.date != widget.date ||
         oldWidget.size != widget.size ||
         oldWidget.latitude != widget.latitude ||
-        oldWidget.ring != widget.ring) {
+        oldWidget.ring != widget.ring ||
+        oldWidget.rim != widget.rim) {
       _image = null;
       _load();
     }
@@ -374,10 +396,12 @@ class _MoonWidgetState extends State<MoonWidget> {
     }
   }
 
-  /// Desenha o [MoonPainter] fora da tela em 3x e devolve a
-  /// imagem pronta para compor sem repintar.
+  /// Desenha o [MoonPainter] fora da tela em 4x e devolve a
+  /// imagem pronta para compor sem repintar. 4x (antes 3x) deixa
+  /// a foto nítida em telas de alta densidade sem custo de
+  /// rolagem: a imagem continua pronta em cache, só composta.
   Future<ui.Image> _render(ui.Image? texture) async {
-    const scale = 3.0;
+    const scale = MoonWidget.cacheScale;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     canvas.scale(scale);
@@ -385,10 +409,11 @@ class _MoonWidgetState extends State<MoonWidget> {
       phaseFraction: MoonWidget._phaseFraction(widget.date),
       latitude: widget.latitude,
       ring: widget.ring,
+      rim: widget.rim,
       texture: texture,
     ).paint(canvas, Size(widget.size, widget.size));
     final picture = recorder.endRecording();
-    final side = (widget.size * scale).ceil().clamp(1, 1024);
+    final side = (widget.size * scale).ceil().clamp(1, 1408);
     return picture.toImage(side, side);
   }
 
@@ -404,7 +429,7 @@ class _MoonWidgetState extends State<MoonWidget> {
               width: widget.size,
               height: widget.size,
               fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
+              filterQuality: FilterQuality.high,
             ),
     );
   }

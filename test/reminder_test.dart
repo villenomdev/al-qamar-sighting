@@ -5,6 +5,7 @@
 // notification permission). Phase alerts and user reminders are
 // saved in the backup and rescheduled on import/startup.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:al_qamar_sighting/l10n/strings.dart';
 import 'package:al_qamar_sighting/main.dart';
@@ -24,6 +25,7 @@ class FakeNotificationScheduler implements ReminderNotificationScheduler {
   final List<UserReminder> scheduledReminders = [];
   final List<UserReminder> cancelledReminders = [];
   final List<ReminderData> rescheduledAll = [];
+  int testNotifications = 0;
 
   @override
   Future<bool> requestPermission() async {
@@ -32,20 +34,28 @@ class FakeNotificationScheduler implements ReminderNotificationScheduler {
   }
 
   @override
-  Future<void> schedulePhaseAlerts({
+  Future<bool> schedulePhaseAlerts({
     required Set<String> phaseAlerts,
     required String languageCode,
     required AppLocation location,
   }) async {
     scheduledPhaseAlerts.add(Set.of(phaseAlerts));
+    return true;
   }
 
   @override
-  Future<void> scheduleReminder(
+  Future<bool> scheduleReminder(
     UserReminder reminder, {
     required String languageCode,
   }) async {
     scheduledReminders.add(reminder);
+    return true;
+  }
+
+  @override
+  Future<bool> showTestNotification({required String languageCode}) async {
+    testNotifications++;
+    return true;
   }
 
   @override
@@ -135,6 +145,10 @@ void main() {
       'reminderFutureRequired',
       'deleteReminder',
       'phaseAlertBody',
+      'testNotification',
+      'testNotificationSubtitle',
+      'testNotificationBody',
+      'reminderScheduleFailed',
     ]) {
       for (final code in supportedLanguageCodes) {
         expect(appStrings[key]?[code], isNotNull,
@@ -420,5 +434,71 @@ void main() {
         'Observar a Lua cheia');
     expect(scheduler.permissionRequests, 0,
         reason: 'opening the app does not ask for permission');
+  });
+
+  test('manifest declares exact alarms and notification receivers', () {
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    // USE_EXACT_ALARM is auto-granted; SCHEDULE_EXACT_ALARM is denied
+    // by default on Android 14+ and silently degraded reminders to
+    // inexact alarms that battery management could defer forever.
+    expect(manifest, contains('android.permission.USE_EXACT_ALARM'));
+    expect(manifest,
+        isNot(contains('uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"')));
+    expect(manifest, contains('android.permission.POST_NOTIFICATIONS'));
+    expect(manifest, contains('android.permission.RECEIVE_BOOT_COMPLETED'));
+    expect(manifest, contains('ScheduledNotificationReceiver'));
+    expect(manifest, contains('ScheduledNotificationBootReceiver'));
+    final icon =
+        File('android/app/src/main/res/drawable/ic_notification.xml');
+    expect(icon.existsSync(), isTrue,
+        reason: 'dedicated small notification icon exists');
+  });
+
+  test('custom reminder notification id is stable and distinct', () {
+    expect(customReminderNotificationId('123456'),
+        customReminderNotificationId('123456'));
+    expect(customReminderNotificationId('123456'),
+        isNot(customReminderNotificationId('654321')));
+    expect(customReminderNotificationId('123456'), greaterThanOrEqualTo(20000));
+    expect(customReminderNotificationId('123456'), lessThan(1020000));
+  });
+
+  testWidgets('test notification tile sends an immediate notification',
+      (tester) async {
+    var tested = 0;
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          languageCode: 'pt',
+          onLanguageChanged: (_) {},
+          location: AppLocation.defaultLocation,
+          onLocationChanged: (_) {},
+          interfaceStyle: themeDark,
+          onInterfaceChanged: (_) {},
+          fontSize: 14,
+          onFontSizeChanged: (_) {},
+          calendarType: 'gregorian',
+          onCalendarTypeChanged: (_) {},
+          onImportBackup: () {},
+          onExportBackup: () {},
+          onTestNotification: () async {
+            tested++;
+            return true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _scrollTo(tester, find.byKey(const Key('testNotificationTile')));
+    expect(find.text('Testar notificação'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('testNotificationTile')));
+    await tester.pumpAndSettle();
+    expect(tested, 1);
   });
 }

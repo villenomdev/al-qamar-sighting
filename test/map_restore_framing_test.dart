@@ -287,8 +287,71 @@ void main() {
     expect(fake.savedBytes, isNotNull);
     // Assinatura PNG.
     expect(fake.savedBytes!.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47]);
+    // Formato idêntico ao da referência (Allyson, 2026-12-12):
+    // PNG de 2048x1194 com cabeçalho, legenda e rodapé, não só o
+    // mapa. Dimensões ficam no IHDR (bytes 16-24, big-endian).
+    int be32(int offset) =>
+        (fake.savedBytes![offset] << 24) |
+        (fake.savedBytes![offset + 1] << 16) |
+        (fake.savedBytes![offset + 2] << 8) |
+        fake.savedBytes![offset + 3];
+    expect(be32(16), 2048, reason: 'export PNG width');
+    expect(be32(20), 1194, reason: 'export PNG height');
     expect(find.textContaining('/data/user'), findsNothing,
         reason: 'no raw private path in the confirmation');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('export card matches the reference composition',
+      (tester) async {
+    // Allyson, 2026-12-12: ao clicar em Baixar mapa, a imagem
+    // salva deve ter o formato idêntico ao da referência.
+    tester.view.physicalSize = const Size(1024, 597);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapExportCard(
+            zones: List.filled(72 * 36, 0),
+            location: AppLocation.defaultLocation,
+            title:
+                'Mapa de visibilidade do crescente lunar Rajab 1448 AH',
+            subtitle: 'Na noite de quarta-feira, 9 de dezembro de 2026',
+            conjunctionLine:
+                'Conjunção: quarta-feira, 09/12/2026, 00:50 UTC',
+            legendLabels: const [
+              'Fácil de ver a olho nu',
+              'Pode precisar de auxílio óptico',
+              'Visível apenas com auxílio óptico',
+              'Lua acima do horizonte, não visível',
+              'A Lua já se pôs',
+              'Antes da conjunção',
+            ],
+            footer: 'Al-Qamar Sighting · Critério: Odeh, 2006',
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('crescente lunar Rajab 1448 AH'),
+        findsOneWidget);
+    expect(find.textContaining('Na noite de quarta-feira'),
+        findsOneWidget);
+    expect(find.textContaining('Conjunção: quarta-feira, 09/12/2026'),
+        findsOneWidget);
+    for (final label in [
+      'Fácil de ver a olho nu.',
+      'Pode precisar de auxílio óptico.',
+      'Visível apenas com auxílio óptico.',
+      'Lua acima do horizonte, não visível.',
+      'A Lua já se pôs.',
+      'Antes da conjunção.',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(find.text('Al-Qamar Sighting · Critério: Odeh, 2006'),
+        findsOneWidget);
+    final size = tester.getSize(find.byType(MapExportCard));
+    expect(size, const Size(1024, 597));
   });
 }

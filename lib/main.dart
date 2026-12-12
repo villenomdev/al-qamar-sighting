@@ -60,7 +60,8 @@ class AlQamarApp extends StatefulWidget {
   State<AlQamarApp> createState() => _AlQamarAppState();
 }
 
-class _AlQamarAppState extends State<AlQamarApp> {
+class _AlQamarAppState extends State<AlQamarApp>
+    with WidgetsBindingObserver {
   static const String _languageKey = 'language_code';
   static const String _interfaceKey = 'interface_style';
   static const String _fontSizeKey = 'font_size';
@@ -96,7 +97,30 @@ class _AlQamarAppState extends State<AlQamarApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadInitial();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Ao voltar para o app (por exemplo, depois de conceder uma
+    // permissão nas configurações do Android), reagenda tudo sem
+    // pedir permissão: alarmes criados antes da concessão passam
+    // a valer com a permissão nova.
+    if (state == AppLifecycleState.resumed &&
+        _reminderData.isNotEmpty) {
+      _notificationScheduler.rescheduleAll(
+        _reminderData,
+        languageCode: _languageCode,
+        location: _location,
+      );
+    }
   }
 
   Future<void> _loadInitial() async {
@@ -222,8 +246,12 @@ class _AlQamarAppState extends State<AlQamarApp> {
       return true;
     }
     final granted = await _notificationScheduler.requestPermission();
-    await _reschedulePhaseAlerts();
-    return granted;
+    final scheduled = await _notificationScheduler.schedulePhaseAlerts(
+      phaseAlerts: updated.phaseAlerts,
+      languageCode: _languageCode,
+      location: _location,
+    );
+    return granted && scheduled;
   }
 
   /// "Criar meu lembrete": salva o lembrete, pede acesso às
@@ -236,12 +264,19 @@ class _AlQamarAppState extends State<AlQamarApp> {
     setState(() => _reminderData = updated);
     await _reminderStore.save(updated);
     final granted = await _notificationScheduler.requestPermission();
-    await _notificationScheduler.scheduleReminder(
+    final scheduled = await _notificationScheduler.scheduleReminder(
       reminder,
       languageCode: _languageCode,
     );
-    return granted;
+    return granted && scheduled;
   }
+
+  /// "Testar notificação": mostra uma notificação imediata para o
+  /// usuário confirmar que elas chegam no aparelho.
+  Future<bool> _testNotification() =>
+      _notificationScheduler.showTestNotification(
+        languageCode: _languageCode,
+      );
 
   Future<void> _deleteReminder(UserReminder reminder) async {
     final updated = _reminderData.copyWith(
@@ -438,6 +473,7 @@ class _AlQamarAppState extends State<AlQamarApp> {
         reminders: _reminderData.reminders,
         onReminderCreated: _createReminder,
         onReminderDeleted: _deleteReminder,
+        onTestNotification: _testNotification,
         calligraphyColor: palette.calligraphyColor,
       ),
     ];
