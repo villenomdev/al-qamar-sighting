@@ -115,14 +115,14 @@ void main() {
       (tester) async {
     await _pumpCalendar(
       tester,
-      initialMonth: DateTime(2026, 12),
+      initialMonth: DateTime(2026, 12, 15),
       calendarType: calendarHijri,
     );
 
-    // Dezembro de 2026 cruza Jumada al-Akhirah e Rajab de 1448; o
-    // título é só mês e ano, sem a sigla AH do print da web.
+    // A grade é a do mês islâmico (Rajab 1448, desde 10 dez 2026);
+    // o título é só mês e ano, sem a sigla AH do print da web.
     // Título do mês e mês à direita do título do catálogo, como na web.
-    expect(find.text('Jumada al-Akhirah – Rajab 1448'), findsNWidgets(2));
+    expect(find.text('Rajab 1448'), findsNWidgets(2));
     expect(find.textContaining(' AH'), findsNothing,
         reason: 'the Hijrah title must not show the AH abbreviation');
     expect(tester.takeException(), isNull);
@@ -213,7 +213,7 @@ void main() {
       (tester) async {
     await _pumpCalendar(
       tester,
-      initialMonth: DateTime(2026, 12),
+      initialMonth: DateTime(2026, 12, 15),
       calendarType: calendarHijri,
     );
     await _showCatalog(tester);

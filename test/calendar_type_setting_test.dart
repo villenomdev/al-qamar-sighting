@@ -42,35 +42,21 @@ Future<void> _openCalendar(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Rótulo do mês esperado no sistema [type] (Hijrah ou Persa) para o
-/// mês corrente, calculado pelas mesmas conversões que a tela usa.
+/// Rótulo do mês esperado no sistema [type] (Hijrah ou Persa): o
+/// mês desse sistema que contém hoje, um mês só — a grade é a dele
+/// (Allyson, 2026-12-12).
 String _expectedMonthLabel(String type) {
   final now = DateTime.now();
-  final first = DateTime(now.year, now.month, 1);
-  final last = DateTime(now.year, now.month + 1, 0);
   final monthKeys = type == calendarHijri ? hijriMonthKeys : persianMonthKeys;
-  final (int, int, int) convFirst;
-  final (int, int, int) convLast;
+  final (int, int) monthYear;
   if (type == calendarHijri) {
-    final f = gregorianToHijri(first);
-    final l = gregorianToHijri(last);
-    convFirst = (f.day, f.month, f.year);
-    convLast = (l.day, l.month, l.year);
+    final h = gregorianToHijri(now);
+    monthYear = (h.month, h.year);
   } else {
-    final f = gregorianToPersian(first);
-    final l = gregorianToPersian(last);
-    convFirst = (f.day, f.month, f.year);
-    convLast = (l.day, l.month, l.year);
+    final p = gregorianToPersian(now);
+    monthYear = (p.month, p.year);
   }
-  final firstName = t(monthKeys[convFirst.$2 - 1], 'pt');
-  final lastName = t(monthKeys[convLast.$2 - 1], 'pt');
-  if (convFirst.$2 == convLast.$2 && convFirst.$3 == convLast.$3) {
-    return '$firstName ${convFirst.$3}';
-  }
-  if (convFirst.$3 == convLast.$3) {
-    return '$firstName – $lastName ${convFirst.$3}';
-  }
-  return '$firstName ${convFirst.$3} – $lastName ${convLast.$3}';
+  return '${t(monthKeys[monthYear.$1 - 1], 'pt')} ${monthYear.$2}';
 }
 
 void main() {

@@ -98,24 +98,30 @@ void main() {
 
   testWidgets('Persian type reaches the Borji era and past 1498',
       (tester) async {
-    // Março de 1841 contém 1 Farvardin 1220 (21 mar 1841), primeiro
-    // mês da era Borji tabelada.
+    // Abril de 1841 está em Farvardin 1220 (desde 21 mar 1841),
+    // primeiro mês da era Borji tabelada; a grade é a do mês persa.
     await _pumpCalendar(
       tester,
-      initialMonth: DateTime(1841, 3),
+      initialMonth: DateTime(1841, 4),
       calendarType: calendarPersian,
     );
     expect(find.textContaining('1220'), findsWidgets);
     expect(tester.takeException(), isNull);
 
-    // Março de 2120 contém o fim de 1498 e o começo de 1499, já na
-    // reserva aritmética.
+    // Março de 2120 está em Esfand 1498, último mês da tabela
+    // moderna; abril já está em Farvardin 1499, na reserva
+    // aritmética.
     await _pumpCalendar(
       tester,
       initialMonth: DateTime(2120, 3),
       calendarType: calendarPersian,
     );
     expect(find.textContaining('1498'), findsWidgets);
+    await _pumpCalendar(
+      tester,
+      initialMonth: DateTime(2120, 4),
+      calendarType: calendarPersian,
+    );
     expect(find.textContaining('1499'), findsWidgets);
     expect(tester.takeException(), isNull);
   });

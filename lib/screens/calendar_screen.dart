@@ -74,11 +74,12 @@ class CalendarScreen extends StatefulWidget {
   /// por fora (ex.: importação de backup) e a tela recarrega.
   final int sightingsVersion;
 
-  /// Sistema de calendário das datas mostradas (Allyson, 2026-12-11):
-  /// Gregoriano, Hijrah ou Persa. Muda o número de cada dia, o nome
-  /// do mês e a data do dia no bottom sheet; a grade continua sendo
-  /// do mês gregoriano e os registros continuam atrelados à data
-  /// gregoriana do dia.
+  /// Sistema de calendário das datas mostradas (Allyson, 2026-12-11;
+  /// grade no sistema escolhido, 2026-12-12): Gregoriano, Hijrah ou
+  /// Persa. A grade é o mês do sistema escolhido — no Hijrah, os
+  /// 29/30 dias lunares do mês islâmico; no Persa, os dias do mês
+  /// persa, com as abreviações da semana em persa — e os registros
+  /// continuam atrelados à data gregoriana absoluta de cada dia.
   final String calendarType;
 
   /// Mês gregoriano mostrado ao abrir (padrão: mês atual), sempre
@@ -112,7 +113,13 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  late DateTime _shownMonth;
+  /// Ano e mês mostrados, no sistema de calendário escolhido
+  /// (Allyson, 2026-12-12): no Hijrah, um mês islâmico de 29/30 dias
+  /// lunares; no Persa, um mês persa; no Gregoriano, o mês
+  /// gregoriano. Cada célula é convertida para a sua data
+  /// gregoriana absoluta, à qual marcas e fotos ficam atreladas.
+  late int _shownYear;
+  late int _shownMonthNum;
   bool _yearSectionVisible = false;
   final TextEditingController _yearController = TextEditingController();
   Map<String, Sighting> _sightings = {};
@@ -123,21 +130,102 @@ class _CalendarScreenState extends State<CalendarScreen> {
   void initState() {
     super.initState();
     final initial = widget.initialMonth ?? DateTime.now();
-    _shownMonth = _clampMonth(DateTime(initial.year, initial.month));
+    final (y, m) = _systemMonthOf(initial);
+    _shownYear = y;
+    _shownMonthNum = m;
+    _clampShownMonth();
     _syncYearField();
     _reload();
   }
 
-  /// Limita um mês ao intervalo navegável da tela.
-  DateTime _clampMonth(DateTime month) {
-    if (month.isBefore(CalendarScreen.minMonth)) {
-      return CalendarScreen.minMonth;
+  /// Mês (ano, mês) do sistema escolhido que contém a data
+  /// gregoriana [date].
+  (int, int) _systemMonthOf(DateTime date) {
+    if (widget.calendarType == calendarHijri) {
+      final h = gregorianToHijri(date);
+      return (h.year, h.month);
     }
-    if (month.isAfter(CalendarScreen.maxMonth)) {
-      return CalendarScreen.maxMonth;
+    if (widget.calendarType == calendarPersian) {
+      final p = gregorianToPersian(date);
+      return (p.year, p.month);
     }
-    return month;
+    return (date.year, date.month);
   }
+
+  /// Primeiro e último mês navegável no sistema escolhido, como na
+  /// web: os meses desse sistema inteiramente dentro do intervalo
+  /// gregoriano da tela (janeiro de 1800 a dezembro de 2200).
+  (int, int) get _minSystemMonth {
+    final date = DateTime(
+        CalendarScreen.minMonth.year, CalendarScreen.minMonth.month, 1);
+    final (y, m) = _systemMonthOf(date);
+    final firstDay = _systemFirstDay(y, m);
+    // Se o mês do sistema começou antes do intervalo, o primeiro
+    // alcançável é o mês seguinte.
+    return firstDay.isBefore(date) ? _addMonths(y, m, 1) : (y, m);
+  }
+
+  (int, int) get _maxSystemMonth {
+    final date = DateTime(
+        CalendarScreen.maxMonth.year, CalendarScreen.maxMonth.month, 31);
+    final (y, m) = _systemMonthOf(date);
+    final lastDay = _systemFirstDay(y, m)
+        .add(Duration(days: _systemMonthLength(y, m) - 1));
+    return lastDay.isAfter(date) ? _addMonths(y, m, -1) : (y, m);
+  }
+
+  static (int, int) _addMonths(int year, int month, int delta) {
+    final total = year * 12 + (month - 1) + delta;
+    return (total ~/ 12, total % 12 + 1);
+  }
+
+  DateTime _systemFirstDay(int year, int month) {
+    final DateTime utc;
+    if (widget.calendarType == calendarHijri) {
+      utc = hijriMonthStart(year, month);
+    } else if (widget.calendarType == calendarPersian) {
+      utc = persianToGregorian(year, month, 1);
+    } else {
+      return DateTime(year, month, 1);
+    }
+    return DateTime(utc.year, utc.month, utc.day);
+  }
+
+  int _systemMonthLength(int year, int month) {
+    if (widget.calendarType == calendarHijri) {
+      return hijriMonthLength(year, month);
+    }
+    if (widget.calendarType == calendarPersian) {
+      return persianMonthLength(year, month);
+    }
+    return DateTime(year, month + 1, 0).day;
+  }
+
+  static int _compareMonth((int, int) a, (int, int) b) =>
+      a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2);
+
+  /// Limita o mês mostrado ao intervalo navegável do sistema.
+  void _clampShownMonth() {
+    final shown = (_shownYear, _shownMonthNum);
+    if (_compareMonth(shown, _minSystemMonth) < 0) {
+      final min = _minSystemMonth;
+      _shownYear = min.$1;
+      _shownMonthNum = min.$2;
+    } else if (_compareMonth(shown, _maxSystemMonth) > 0) {
+      final max = _maxSystemMonth;
+      _shownYear = max.$1;
+      _shownMonthNum = max.$2;
+    }
+  }
+
+  /// Data gregoriana do dia 1 do mês mostrado.
+  DateTime get _shownMonthFirstDay =>
+      _systemFirstDay(_shownYear, _shownMonthNum);
+
+  /// Quantidade de dias do mês mostrado, no sistema escolhido:
+  /// 29/30 no Hijrah, 31/30/29 (29–32 na era Borji) no Persa.
+  int get _shownMonthLength =>
+      _systemMonthLength(_shownYear, _shownMonthNum);
 
   @override
   void didUpdateWidget(CalendarScreen oldWidget) {
@@ -146,6 +234,25 @@ class _CalendarScreenState extends State<CalendarScreen> {
       _reload();
     }
     if (oldWidget.calendarType != widget.calendarType) {
+      // Mantém o mesmo período absoluto: o novo sistema mostra o mês
+      // dele que contém o primeiro dia do mês antes mostrado. O
+      // primeiro dia é calculado com o tipo antigo, por isso a
+      // conversão é feita aqui e não em _shownMonthFirstDay (que já
+      // usaria o tipo novo).
+      final DateTime firstDay;
+      if (oldWidget.calendarType == calendarHijri) {
+        final utc = hijriMonthStart(_shownYear, _shownMonthNum);
+        firstDay = DateTime(utc.year, utc.month, utc.day);
+      } else if (oldWidget.calendarType == calendarPersian) {
+        final utc = persianToGregorian(_shownYear, _shownMonthNum, 1);
+        firstDay = DateTime(utc.year, utc.month, utc.day);
+      } else {
+        firstDay = DateTime(_shownYear, _shownMonthNum, 1);
+      }
+      final (y, m) = _systemMonthOf(firstDay);
+      _shownYear = y;
+      _shownMonthNum = m;
+      _clampShownMonth();
       _syncYearField();
     }
   }
@@ -178,41 +285,20 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return (p.day, p.month, p.year);
   }
 
-  /// Número do dia mostrado no bloco, no sistema escolhido
-  /// (Allyson, 2026-12-11): o dia gregoriano no Gregoriano, o dia
-  /// Hijri no Hijrah e o dia Jalali no Persa.
-  int _displayDayNumber(DateTime day) {
-    if (widget.calendarType == calendarGregorian) return day.day;
-    return _convertedDate(day).$1;
-  }
-
-  /// Nome do mês mostrado no topo, no sistema escolhido. No
-  /// Gregoriano é o mês gregoriano; no Hijrah e no Persa, o mês (ou
-  /// os dois meses, quando o mês gregoriano mostrado cruza dois
-  /// meses do outro calendário) com o ano.
+  /// Nome do mês mostrado no topo, no sistema escolhido: o mês
+  /// gregoriano no Gregoriano, o mês islâmico (sem AH) no Hijrah e
+  /// o mês persa no Persa, sempre um mês só — a grade é a desse mês.
   String _monthLabel() {
     if (widget.calendarType == calendarGregorian) {
       // "Dezembro de 2026" / "Diciembre de 2026": em português e
       // espanhol o "de" fica minúsculo (Allyson, 2026-12-11).
-      return monthYearLabel(_shownMonth, widget.languageCode);
+      return monthYearLabel(
+          DateTime(_shownYear, _shownMonthNum), widget.languageCode);
     }
     final monthKeys = widget.calendarType == calendarHijri
         ? hijriMonthKeys
         : persianMonthKeys;
-    final first = DateTime(_shownMonth.year, _shownMonth.month, 1);
-    final last = DateTime(_shownMonth.year, _shownMonth.month + 1, 0);
-    // O dia não entra no rótulo, só mês e ano.
-    final (_, firstMonth, firstYear) = _convertedDate(first);
-    final (_, lastMonth, lastYear) = _convertedDate(last);
-    final firstName = _t(monthKeys[firstMonth - 1]);
-    final lastName = _t(monthKeys[lastMonth - 1]);
-    if (firstMonth == lastMonth && firstYear == lastYear) {
-      return '$firstName $firstYear';
-    }
-    if (firstYear == lastYear) {
-      return '$firstName – $lastName $firstYear';
-    }
-    return '$firstName $firstYear – $lastName $lastYear';
+    return '${_t(monthKeys[_shownMonthNum - 1])} $_shownYear';
   }
 
   /// Data do dia no bottom sheet, no sistema escolhido.
@@ -321,49 +407,37 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
-  bool get _canGoBack => _shownMonth.isAfter(CalendarScreen.minMonth);
+  bool get _canGoBack =>
+      _compareMonth((_shownYear, _shownMonthNum), _minSystemMonth) > 0;
 
-  bool get _canGoForward => _shownMonth.isBefore(CalendarScreen.maxMonth);
+  bool get _canGoForward =>
+      _compareMonth((_shownYear, _shownMonthNum), _maxSystemMonth) < 0;
 
-  void _previousMonth() {
-    if (!_canGoBack) return;
+  void _moveMonths(int delta) {
     setState(() {
-      _shownMonth =
-          _clampMonth(DateTime(_shownMonth.year, _shownMonth.month - 1));
+      final (y, m) = _addMonths(_shownYear, _shownMonthNum, delta);
+      _shownYear = y;
+      _shownMonthNum = m;
+      _clampShownMonth();
       _syncYearField();
     });
+  }
+
+  void _previousMonth() {
+    if (_canGoBack) _moveMonths(-1);
   }
 
   void _nextMonth() {
-    if (!_canGoForward) return;
-    setState(() {
-      _shownMonth =
-          _clampMonth(DateTime(_shownMonth.year, _shownMonth.month + 1));
-      _syncYearField();
-    });
+    if (_canGoForward) _moveMonths(1);
   }
 
-  /// Segurar a seta pula 10 anos (Allyson, 2026-12-11): com o
-  /// intervalo de 1800 a 2200, mudar só de mês em mês levaria
-  /// centenas de toques para atravessar os séculos.
-  void _jumpYears(int years) {
-    setState(() {
-      _shownMonth =
-          _clampMonth(DateTime(_shownMonth.year + years, _shownMonth.month));
-      _syncYearField();
-    });
-  }
+  /// Segurar a seta pula 10 anos no sistema escolhido (Allyson,
+  /// 2026-12-11): com o intervalo de 1800 a 2200, mudar só de mês
+  /// em mês levaria centenas de toques para atravessar os séculos.
+  void _jumpYears(int years) => _moveMonths(years * 12);
 
-  /// Ano mostrado no campo da seção do ano, no sistema escolhido:
-  /// o ano gregoriano no Gregoriano e o ano do primeiro dia do mês
-  /// gregoriano mostrado no Hijrah e no Persa (o título pode cruzar
-  /// dois anos; o campo segue o ano em que o mês começa).
-  int get _displayYear {
-    if (widget.calendarType == calendarGregorian) return _shownMonth.year;
-    return _convertedDate(
-      DateTime(_shownMonth.year, _shownMonth.month, 1),
-    ).$3;
-  }
+  /// Ano mostrado no campo da seção do ano, no sistema escolhido.
+  int get _displayYear => _shownYear;
 
   /// Mantém o campo do ano igual ao ano mostrado, com o cursor no
   /// fim. Chamado a cada navegação; digitar não chama isto, então
@@ -379,25 +453,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   /// Vai para o ano [year] no sistema escolhido, mantendo o mês
-  /// atual desse sistema e respeitando o intervalo navegável
-  /// (janeiro de 1800 a dezembro de 2200 gregorianos): ano fora do
-  /// intervalo cai na ponta mais próxima, sem texto de intervalo
-  /// na tela.
+  /// atual desse sistema e respeitando o intervalo navegável: ano
+  /// fora do intervalo cai na ponta mais próxima, sem texto de
+  /// intervalo na tela.
   void _goToYear(int year) {
-    final DateTime targetMonth;
-    if (widget.calendarType == calendarGregorian) {
-      targetMonth = DateTime(year, _shownMonth.month);
-    } else {
-      final (_, month, _) = _convertedDate(
-        DateTime(_shownMonth.year, _shownMonth.month, 1),
-      );
-      final firstDay = widget.calendarType == calendarHijri
-          ? hijriMonthStart(year, month)
-          : persianToGregorian(year, month, 1);
-      targetMonth = DateTime(firstDay.year, firstDay.month);
-    }
     setState(() {
-      _shownMonth = _clampMonth(targetMonth);
+      _shownYear = year;
+      _clampShownMonth();
       _syncYearField();
     });
   }
@@ -423,9 +485,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   /// Botão "Hoje" da seção do ano: volta ao mês atual.
   void _goToToday() {
-    final now = DateTime.now();
     setState(() {
-      _shownMonth = _clampMonth(DateTime(now.year, now.month));
+      final (y, m) = _systemMonthOf(DateTime.now());
+      _shownYear = y;
+      _shownMonthNum = m;
+      _clampShownMonth();
       _syncYearField();
     });
   }
@@ -698,15 +762,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Widget build(BuildContext context) {
     final gold = Theme.of(context).colorScheme.secondary;
     final monthLabel = _monthLabel();
-    final firstDay = DateTime(_shownMonth.year, _shownMonth.month, 1);
-    final daysInMonth =
-        DateTime(_shownMonth.year, _shownMonth.month + 1, 0).day;
-    // Segunda-feira como primeiro dia da semana.
-    final leadingBlanks = (firstDay.weekday - 1) % 7;
+    final firstDay = _shownMonthFirstDay;
+    final daysInMonth = _shownMonthLength;
+    // Primeiro dia da semana: sábado no calendário persa (a semana
+    // persa começa no sábado, شنبه), segunda nos demais, como a
+    // grade sempre foi.
+    final firstWeekday =
+        widget.calendarType == calendarPersian ? DateTime.saturday : DateTime.monday;
+    final leadingBlanks = (firstDay.weekday - firstWeekday) % 7;
     final weekdayLabels = _weekdayLabels();
     // Fases do mês mostrado para o catálogo entre a grade e a
-    // citação, no dia local do local de observação.
-    final phaseEvents = lunarEventsInMonth(_shownMonth,
+    // citação, ancoradas no primeiro dia gregoriano do mês do
+    // sistema escolhido, no dia local do local de observação.
+    final phaseEvents = lunarEventsInMonth(firstDay,
         longitude: widget.longitude, countryCode: widget.countryCode);
 
     // Altura do conteúdo abaixo do cabeçalho, estimada a partir da
@@ -716,10 +784,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
     // catálogo de fases (título + uma linha por fase).
     double contentBelowHeader(double width) {
       final gridWidth = width - 24; // padding do SliverPadding
-      final cellWidth = (gridWidth - 6 * 10) / 7;
-      final cellHeight = cellWidth / 0.68;
+      final cellWidth = (gridWidth - 6 * 6) / 7;
+      final cellHeight = cellWidth / 0.62;
       final rows = ((leadingBlanks + daysInMonth) / 7).ceil();
-      final gridHeight = rows * cellHeight + (rows - 1) * 10 + 24;
+      final gridHeight = rows * cellHeight + (rows - 1) * 6 + 24;
       // Catálogo: padding (4 + 16) + cartão (16 + título ~29 + 8 +
       // linhas de 56, disco de 36 + padding de 20, + divisores +
       // 16), sem descrição do Urjoon, como na web.
@@ -1000,11 +1068,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           return const SizedBox.shrink();
                         }
                         final dayNumber = index - leadingBlanks + 1;
-                        final day = DateTime(
-                          _shownMonth.year,
-                          _shownMonth.month,
-                          dayNumber,
-                        );
+                        // Data gregoriana absoluta da célula: marcas
+                        // e fotos ficam atreladas a ela em qualquer
+                        // sistema de calendário.
+                        final day = DateTime(firstDay.year, firstDay.month,
+                            firstDay.day + dayNumber - 1);
                         final sighting = _sightings[_dayKey(day)];
                         final isToday = _dayKey(day) == _dayKey(DateTime.now());
                         // Cada célula na sua camada: rolar compõe as
@@ -1055,7 +1123,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                         children: [
                                           const SizedBox(height: 6),
                                           Text(
-                                            '${_displayDayNumber(day)}',
+                                            '$dayNumber',
                                             // Altura de linha 1.0: o número do dia
                                             // é uma só linha e a altura de linha
                                             // padrão (~20 px na fonte de teste)
@@ -1162,7 +1230,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   List<String> _weekdayLabels() {
-    // Iniciais dos dias da semana (segunda a domingo) por idioma.
+    // Iniciais dos dias da semana (segunda a domingo) por idioma
+    // da interface, como sempre foi e como na web — inclusive no
+    // calendário persa (correção de Allyson, 2026-12-12: sem
+    // abreviações fixas em persa).
     const labels = {
       'pt': ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'],
       'es': ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
@@ -1173,6 +1244,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
       'ar': ['ا', 'ث', 'أ', 'خ', 'ج', 'س', 'ح'],
       'fa': ['د', 'س', 'چ', 'پ', 'ج', 'ش', 'ی'],
     };
-    return labels[widget.languageCode] ?? labels['pt']!;
+    final week = labels[widget.languageCode] ?? labels['pt']!;
+    if (widget.calendarType == calendarPersian) {
+      // A grade persa começa no sábado; gira os rótulos do idioma
+      // para o sábado ficar na primeira coluna.
+      return [...week.sublist(5), ...week.sublist(0, 5)];
+    }
+    return week;
   }
 }
