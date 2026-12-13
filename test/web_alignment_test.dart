@@ -215,15 +215,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('phase dates card matches the web card layout',
-      (tester) async {
+  testWidgets('phase dates card matches the web card layout', (tester) async {
     // Allyson, 2026-12-11: no app "Crescente (avistamento)"
     // quebrava em duas linhas, as datas começavam no meio do
     // cartão e o Urjoon tinha uma descrição truncada; na web os
     // nomes ficam numa linha, as datas encostam à direita e não
     // há descrição. Só o "Início do próximo mês (previsto)"
     // quebra, como na web.
-    for (final (width, fontSize) in [(390.0, kFontSizeDefault), (360.0, 18.0)]) {
+    for (final (width, fontSize) in [
+      (390.0, kFontSizeDefault),
+      (360.0, 18.0)
+    ]) {
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -277,10 +279,13 @@ void main() {
     }
   });
 
-  testWidgets('Settings sections are Interface, Lembrete, Localização, '
-      'Backup', (tester) async {
+  testWidgets(
+      'Settings sections are Interface, Calendário, Lembrete, '
+      'Localização, Backup', (tester) async {
     // Allyson, 2026-12-11: mover a seção Localização para entre
     // Lembrete e Backup (antes ficava no fim, depois do Backup).
+    // Allyson, 2026-12-13: novo divisor Calendário entre Interface
+    // e Lembrete, com Tipo e Cálculo da Hégira.
     tester.view.physicalSize = const Size(390, 2600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -306,7 +311,10 @@ void main() {
     await tester.pumpAndSettle();
 
     double dy(String text) => tester.getTopLeft(find.text(text)).dy;
-    expect(dy('Interface'), lessThan(dy('Lembrete')));
+    expect(dy('Interface'), lessThan(dy('Calendário')));
+    expect(dy('Calendário'), lessThan(dy('Tipo')));
+    expect(dy('Tipo'), lessThan(dy('Cálculo da Hégira')));
+    expect(dy('Cálculo da Hégira'), lessThan(dy('Lembrete')));
     expect(dy('Lembrete'), lessThan(dy('Localização')));
     expect(dy('Localização'), lessThan(dy('Backup')));
     // Conteúdo da seção Localização intacto.
@@ -315,7 +323,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('calendar cells match the web: number on top, realistic '
+  testWidgets(
+      'calendar cells match the web: number on top, realistic '
       'Moon below', (tester) async {
     // Allyson, 2026-12-11: no app a Lua pintada ficava em cima e o
     // número embaixo; na web o número fica no topo da célula e a
@@ -353,8 +362,8 @@ void main() {
           rect.top > numberRect.bottom) {
         foundBelow = true;
       }
-      final raw = find.descendant(
-          of: moons.at(i), matching: find.byType(RawImage));
+      final raw =
+          find.descendant(of: moons.at(i), matching: find.byType(RawImage));
       if (raw.evaluate().isNotEmpty &&
           tester.widget<RawImage>(raw).image != null) {
         textured++;
@@ -377,9 +386,12 @@ void main() {
         home: Scaffold(
           body: Row(
             children: [
-              MoonWidget(date: DateTime.utc(2026, 12, 11), size: 36, ring: true),
-              MoonWidget(date: DateTime.utc(2026, 12, 11), size: 36, ring: true),
-              MoonWidget(date: DateTime.utc(2026, 12, 23), size: 36, ring: true),
+              MoonWidget(
+                  date: DateTime.utc(2026, 12, 11), size: 36, ring: true),
+              MoonWidget(
+                  date: DateTime.utc(2026, 12, 11), size: 36, ring: true),
+              MoonWidget(
+                  date: DateTime.utc(2026, 12, 23), size: 36, ring: true),
             ],
           ),
         ),
@@ -403,7 +415,7 @@ void main() {
   });
 
   testWidgets(
-      'calendar moons are centered, larger, without gold envelope',
+      'calendar moons match web size and position, without gold envelope',
       (tester) async {
     // Allyson, 2026-12-12: Luas do Calendário descentradas e
     // cortadas, foto pouco nítida e envólucro dourado; blocos
@@ -441,11 +453,12 @@ void main() {
           rect.top < numberRect.bottom + 80) {
         // Moon of the day-12 cell: centered under the number and
         // larger than before (blocks enlarged, spacing reduced).
-        expect((rect.center.dx - numberRect.center.dx).abs(),
-            lessThan(1.5),
+        expect((rect.center.dx - numberRect.center.dx).abs(), lessThan(1.5),
             reason: 'moon centered horizontally in its cell');
-        expect(rect.width, greaterThanOrEqualTo(40),
-            reason: 'enlarged block fits a larger moon');
+        expect(rect.width, inInclusiveRange(32, 37),
+            reason: 'web-sized moon, about 72% of the cell width');
+        expect(rect.top - numberRect.bottom, greaterThan(6),
+            reason: 'balanced space below the day number, as on web');
         checked++;
       }
     }

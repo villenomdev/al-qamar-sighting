@@ -53,11 +53,18 @@ class MapScreen extends StatefulWidget {
   final AppLocation location;
   final Color? calligraphyColor;
 
+  /// Ajuste "Cálculo da Hégira" (-2..2 dias, padrão 0): desloca só
+  /// o mês/ano Hijri padrão derivados da data atual (abertura e
+  /// botão "Mês atual"); a conjunção e a visibilidade de Odeh do
+  /// mês escolhido pelo usuário não mudam.
+  final int hijriOffsetDays;
+
   const MapScreen({
     super.key,
     required this.languageCode,
     required this.location,
     this.calligraphyColor,
+    this.hijriOffsetDays = kHijriOffsetDefault,
   });
 
   @override
@@ -79,11 +86,22 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
-    final hijri = gregorianToHijri(DateTime.now());
+    final hijri =
+        gregorianToHijri(DateTime.now(), offsetDays: widget.hijriOffsetDays);
     _month = hijri.month;
     _year = hijri.year;
     _yearController = TextEditingController(text: '$_year');
     _generate();
+  }
+
+  @override
+  void didUpdateWidget(MapScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.hijriOffsetDays != widget.hijriOffsetDays) {
+      // O ajuste mudou em Configurações: volta ao mês Hijri atual
+      // já com o deslocamento novo, como o botão "Mês atual".
+      _currentMonth();
+    }
   }
 
   @override
@@ -127,7 +145,8 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _currentMonth() {
-    final hijri = gregorianToHijri(DateTime.now());
+    final hijri =
+        gregorianToHijri(DateTime.now(), offsetDays: widget.hijriOffsetDays);
     setState(() {
       _month = hijri.month;
       _year = hijri.year;
@@ -1012,6 +1031,8 @@ class _MapOverlayPainter extends CustomPainter {
       canvas.drawPath(path, borderPaint);
     }
 
+    if (location.isUnknown) return;
+
     // User location: gold dot with navy outline and outer ring,
     // como na web.
     final center = _projectPoint(location.latitude, location.longitude, size);
@@ -1119,7 +1140,8 @@ class MapExportCard extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 color: const Color(0xFF8FB0D8),
-                border: Border.all(color: const Color(0xFFD4AF37).withOpacity(0.4)),
+                border:
+                    Border.all(color: const Color(0xFFD4AF37).withOpacity(0.4)),
               ),
               child: Stack(
                 children: [
@@ -1164,11 +1186,11 @@ class MapExportCard extends StatelessWidget {
                           width: 13,
                           height: 13,
                           decoration: BoxDecoration(
-                            color: zoneColor(
-                                VisibilityZone.values[row * 3 + col]),
+                            color:
+                                zoneColor(VisibilityZone.values[row * 3 + col]),
                             border: Border.all(
-                                color: const Color(0xFF9DB1D6)
-                                    .withOpacity(0.5)),
+                                color:
+                                    const Color(0xFF9DB1D6).withOpacity(0.5)),
                           ),
                         ),
                         const SizedBox(width: 7),
@@ -1177,8 +1199,8 @@ class MapExportCard extends StatelessWidget {
                             '${legendLabels[row * 3 + col]}.',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 14.5, color: cream),
+                            style:
+                                const TextStyle(fontSize: 14.5, color: cream),
                           ),
                         ),
                       ],

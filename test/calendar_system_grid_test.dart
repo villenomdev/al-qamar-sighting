@@ -172,12 +172,54 @@ void main() {
       calendarType: calendarHijri,
       prefs: {'sightings_v1': encoded},
     );
-    expect(find.byIcon(Icons.add), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
 
     // Tocar no dia 3 abre a folha de 3 Rajab 1448 já marcada.
     await tester.tap(find.text('3'));
     await tester.pumpAndSettle();
     expect(find.text('3 Rajab 1448'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sighting badges are check (seen) and X (not seen)',
+      (tester) async {
+    // Allyson, 2026-12-13: o selo verde mostra ✓ e o vermelho, um X
+    // (ícones vetoriais Icons.check/Icons.close, não emoji; antes
+    // eram + e −). Cores, tamanho e posição do selo não mudam.
+    final encoded = Sighting.encodeList([
+      Sighting(date: DateTime(2026, 12, 10), seen: true),
+      Sighting(date: DateTime(2026, 12, 11), seen: false),
+    ]);
+    await _pumpCalendar(
+      tester,
+      initialMonth: DateTime(2026, 12, 15),
+      calendarType: calendarGregorian,
+      prefs: {'sightings_v1': encoded},
+    );
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsOneWidget);
+    expect(find.byIcon(Icons.add), findsNothing);
+    expect(find.byIcon(Icons.remove), findsNothing);
+    // Selo continua um círculo de 16 px: verde 0xFF059669 para
+    // visualizada, vermelho 0xFFB0492F para não visualizada.
+    for (final entry in {
+      Icons.check: const Color(0xFF059669),
+      Icons.close: const Color(0xFFB0492F),
+    }.entries) {
+      final badge = tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.byIcon(entry.key),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect(badge.constraints?.maxWidth, 16);
+      expect(badge.constraints?.maxHeight, 16);
+      final decoration = badge.decoration as BoxDecoration;
+      expect(decoration.shape, BoxShape.circle);
+      expect(decoration.color, entry.value);
+    }
     expect(tester.takeException(), isNull);
   });
 

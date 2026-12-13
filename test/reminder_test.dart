@@ -15,6 +15,8 @@ import 'package:al_qamar_sighting/screens/settings_screen.dart';
 import 'package:al_qamar_sighting/services/backup_service.dart';
 import 'package:al_qamar_sighting/services/notification_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show AndroidScheduleMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,37 +27,33 @@ class FakeNotificationScheduler implements ReminderNotificationScheduler {
   final List<UserReminder> scheduledReminders = [];
   final List<UserReminder> cancelledReminders = [];
   final List<ReminderData> rescheduledAll = [];
-  int testNotifications = 0;
 
   @override
-  Future<bool> requestPermission() async {
+  Future<ReminderPermissionState> requestPermission() async {
     permissionRequests++;
-    return true;
+    return const ReminderPermissionState(
+      notificationsGranted: true,
+      exactAlarmsGranted: true,
+    );
   }
 
   @override
-  Future<bool> schedulePhaseAlerts({
+  Future<ReminderScheduleOutcome> schedulePhaseAlerts({
     required Set<String> phaseAlerts,
     required String languageCode,
     required AppLocation location,
   }) async {
     scheduledPhaseAlerts.add(Set.of(phaseAlerts));
-    return true;
+    return ReminderScheduleOutcome.exact;
   }
 
   @override
-  Future<bool> scheduleReminder(
+  Future<ReminderScheduleOutcome> scheduleReminder(
     UserReminder reminder, {
     required String languageCode,
   }) async {
     scheduledReminders.add(reminder);
-    return true;
-  }
-
-  @override
-  Future<bool> showTestNotification({required String languageCode}) async {
-    testNotifications++;
-    return true;
+    return ReminderScheduleOutcome.exact;
   }
 
   @override
@@ -76,9 +74,9 @@ class FakeNotificationScheduler implements ReminderNotificationScheduler {
 Future<void> _pumpSettings(
   WidgetTester tester, {
   Set<String> phaseAlerts = const {},
-  Future<bool> Function(Set<String>)? onPhaseAlertsChanged,
+  Future<ReminderScheduleOutcome> Function(Set<String>)? onPhaseAlertsChanged,
   List<UserReminder> reminders = const [],
-  Future<bool> Function(UserReminder)? onReminderCreated,
+  Future<ReminderScheduleOutcome> Function(UserReminder)? onReminderCreated,
   ValueChanged<UserReminder>? onReminderDeleted,
 }) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -145,9 +143,8 @@ void main() {
       'reminderFutureRequired',
       'deleteReminder',
       'phaseAlertBody',
-      'testNotification',
-      'testNotificationSubtitle',
-      'testNotificationBody',
+      'reminderNotificationPermissionDenied',
+      'reminderScheduledInexact',
       'reminderScheduleFailed',
     ]) {
       for (final code in supportedLanguageCodes) {
@@ -185,7 +182,7 @@ void main() {
       tester,
       onPhaseAlertsChanged: (value) async {
         chosen.add(value);
-        return true;
+        return ReminderScheduleOutcome.exact;
       },
     );
     await _scrollTo(tester, find.byKey(const Key('phaseAlertsTile')));
@@ -228,7 +225,7 @@ void main() {
       tester,
       onReminderCreated: (reminder) async {
         created = reminder;
-        return true;
+        return ReminderScheduleOutcome.exact;
       },
     );
     await _scrollTo(tester, find.byKey(const Key('createReminderTile')));
@@ -439,18 +436,22 @@ void main() {
   test('manifest declares exact alarms and notification receivers', () {
     final manifest =
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    // USE_EXACT_ALARM is auto-granted; SCHEDULE_EXACT_ALARM is denied
-    // by default on Android 14+ and silently degraded reminders to
-    // inexact alarms that battery management could defer forever.
+    // USE_EXACT_ALARM is auto-granted on stock Android, but on the
+    // user's phone reminders were still refused with only that
+    // (2026-12-13), so SCHEDULE_EXACT_ALARM is declared too: it
+    // makes the system "Alarms & reminders" page exist so he can
+    // grant exact alarms manually. Denied exact alarms fall back
+    // to inexact scheduling instead of failing.
     expect(manifest, contains('android.permission.USE_EXACT_ALARM'));
-    expect(manifest,
-        isNot(contains('uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"')));
+    expect(
+        manifest,
+        contains(
+            'uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"'));
     expect(manifest, contains('android.permission.POST_NOTIFICATIONS'));
     expect(manifest, contains('android.permission.RECEIVE_BOOT_COMPLETED'));
     expect(manifest, contains('ScheduledNotificationReceiver'));
     expect(manifest, contains('ScheduledNotificationBootReceiver'));
-    final icon =
-        File('android/app/src/main/res/drawable/ic_notification.xml');
+    final icon = File('android/app/src/main/res/drawable/ic_notification.xml');
     expect(icon.existsSync(), isTrue,
         reason: 'dedicated small notification icon exists');
   });
@@ -464,41 +465,60 @@ void main() {
     expect(customReminderNotificationId('123456'), lessThan(1020000));
   });
 
-  testWidgets('test notification tile sends an immediate notification',
-      (tester) async {
-    var tested = 0;
-    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-    tester.view.devicePixelRatio = 3.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SettingsScreen(
-          languageCode: 'pt',
-          onLanguageChanged: (_) {},
-          location: AppLocation.defaultLocation,
-          onLocationChanged: (_) {},
-          interfaceStyle: themeDark,
-          onInterfaceChanged: (_) {},
-          fontSize: 14,
-          onFontSizeChanged: (_) {},
-          calendarType: 'gregorian',
-          onCalendarTypeChanged: (_) {},
-          onImportBackup: () {},
-          onExportBackup: () {},
-          onTestNotification: () async {
-            tested++;
-            return true;
-          },
+  testWidgets('there is no test notification tile in Lembrete', (tester) async {
+    // Allyson, 2026-12-13: remover a seção "Testar notificação".
+    await _pumpSettings(tester);
+    await _scrollTo(tester, find.text('Criar meu lembrete'));
+    expect(find.byKey(const Key('testNotificationTile')), findsNothing);
+    expect(find.text('Testar notificação'), findsNothing);
+  });
+
+  group('schedule fallback decision', () {
+    test('exact only when the system confirms exact alarms', () {
+      expect(scheduleModeForExactPermission(true),
+          AndroidScheduleMode.exactAllowWhileIdle);
+      expect(scheduleModeForExactPermission(false),
+          AndroidScheduleMode.inexactAllowWhileIdle);
+      expect(scheduleModeForExactPermission(null),
+          AndroidScheduleMode.inexactAllowWhileIdle);
+    });
+
+    test('exact-alarm refusal falls back, other errors do not', () {
+      expect(shouldFallbackToInexact('exact_alarms_not_permitted'), isTrue);
+      expect(shouldFallbackToInexact('invalid_icon'), isFalse);
+      expect(shouldFallbackToInexact(null), isFalse);
+    });
+
+    test('outcome distinguishes denied notifications from inexact', () {
+      expect(
+        combineScheduleOutcome(
+          notificationsGranted: true,
+          scheduled: ReminderScheduleOutcome.inexact,
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await _scrollTo(tester, find.byKey(const Key('testNotificationTile')));
-    expect(find.text('Testar notificação'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('testNotificationTile')));
-    await tester.pumpAndSettle();
-    expect(tested, 1);
+        ReminderScheduleOutcome.inexact,
+        reason: 'inexact fallback is scheduled, not a refusal',
+      );
+      expect(
+        combineScheduleOutcome(
+          notificationsGranted: false,
+          scheduled: ReminderScheduleOutcome.exact,
+        ),
+        ReminderScheduleOutcome.notificationPermissionDenied,
+      );
+      expect(
+        combineScheduleOutcome(
+          notificationsGranted: false,
+          scheduled: ReminderScheduleOutcome.failed,
+        ),
+        ReminderScheduleOutcome.failed,
+      );
+      expect(
+        combineScheduleOutcome(
+          notificationsGranted: true,
+          scheduled: ReminderScheduleOutcome.exact,
+        ),
+        ReminderScheduleOutcome.exact,
+      );
+    });
   });
 }

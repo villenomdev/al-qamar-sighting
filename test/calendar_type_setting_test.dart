@@ -1,6 +1,7 @@
-// Tests for the calendar type setting (Allyson, 2026-12-11):
-// Configurações > Interface has a "Calendário" option (mini calendar
-// icon, title "Calendário", subtitle "Tipo") below Fonte, with the
+// Tests for the calendar type setting (Allyson, 2026-12-11;
+// divisor próprio em 2026-12-13): Configurações > Calendário has
+// a "Tipo" option (mini calendar icon, title only "Tipo") below
+// the Calendário divider, with the
 // choices Gregoriano, Hijrah and Persa. Selecting one changes the
 // dates shown on the Calendar screen to the chosen system and the
 // choice is saved in SharedPreferences (`calendar_type`).
@@ -97,19 +98,24 @@ void main() {
   });
 
   testWidgets(
-      'Settings shows the Calendário option below Fonte with a mini '
-      'calendar icon, title Calendário and subtitle Tipo', (tester) async {
+      'Settings shows the Tipo option in the Calendário divider with '
+      'a mini calendar icon and title only Tipo', (tester) async {
     await _pumpApp(tester);
     await _openSettings(tester);
 
     final tile = find.byKey(const Key('calendarTypeTile'));
+    await tester.scrollUntilVisible(tile, 100);
     expect(tile, findsOneWidget);
+    // Allyson, 2026-12-13: o campo saiu de Interface para o divisor
+    // Calendário e perdeu o texto "Calendário" e o subtítulo:
+    // dentro do cartão fica só "Tipo".
     expect(find.descendant(of: tile, matching: find.text('Calendário')),
-        findsOneWidget);
+        findsNothing);
     expect(
         find.descendant(of: tile, matching: find.text('Tipo')), findsOneWidget);
     expect(
-        find.descendant(of: tile, matching: find.byIcon(Icons.calendar_month_outlined)),
+        find.descendant(
+            of: tile, matching: find.byIcon(Icons.calendar_month_outlined)),
         findsOneWidget);
     // O valor atual (Gregoriano) aparece no lado direito do cartão.
     expect(find.descendant(of: tile, matching: find.text('Gregoriano')),
@@ -122,6 +128,8 @@ void main() {
     await _pumpApp(tester);
     await _openSettings(tester);
 
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('calendarTypeTile')), 100);
     await tester.tap(find.byKey(const Key('calendarTypeTile')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('calendarTypeDialog')), findsOneWidget);

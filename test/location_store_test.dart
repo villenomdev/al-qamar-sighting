@@ -51,9 +51,10 @@ void main() {
     expect(loaded.countryCode, 'BR');
   });
 
-  test('no saved location loads the default (Recife)', () async {
+  test('no saved location loads unknown, not Recife', () async {
     SharedPreferences.setMockInitialValues({});
     final loaded = await LocationStore().load();
-    expect(loaded, AppLocation.defaultLocation);
+    expect(loaded, AppLocation.unknown);
+    expect(loaded.isUnknown, isTrue);
   });
 }

@@ -37,6 +37,11 @@ class AppLocation {
   /// (countryCode is then 'CUSTOM' and [cityName] is the typed name).
   final bool isCustom;
 
+  /// True until the user defines a location. The coordinates are a
+  /// neutral calculation fallback only and must never be displayed
+  /// as a real place or marked on the map.
+  final bool isUnknown;
+
   /// Explicit UTC offset chosen by the user for a custom location
   /// (the "Fuso horário" field of the web location card). Null means
   /// derive it from country/longitude.
@@ -49,6 +54,7 @@ class AppLocation {
     required this.latitude,
     required this.longitude,
     this.isCustom = false,
+    this.isUnknown = false,
     this.utcOffsetHours,
   });
 
@@ -72,7 +78,22 @@ class AppLocation {
     );
   }
 
-  /// Default location: Recife, Brazil.
+  /// No location defined yet (first open). Displayed as the
+  /// localized "Desconhecido"/"Unknown", never as a place.
+  static const AppLocation unknown = AppLocation(
+    countryCode: '',
+    countryName: '',
+    cityName: '',
+    latitude: 0,
+    longitude: 0,
+    isUnknown: true,
+    utcOffsetHours: 0,
+  );
+
+  bool get isDefined => !isUnknown;
+
+  /// Recife, Brazil. Kept as an explicit reference location for
+  /// tests/calculations; it is no longer the first-open default.
   static const AppLocation defaultLocation = AppLocation(
     countryCode: 'BR',
     countryName: 'Brazil',
@@ -96,11 +117,12 @@ class AppLocation {
       other.cityName == cityName &&
       other.latitude == latitude &&
       other.longitude == longitude &&
+      other.isUnknown == isUnknown &&
       other.utcOffsetHours == utcOffsetHours;
 
   @override
-  int get hashCode =>
-      Object.hash(countryCode, cityName, latitude, longitude, utcOffsetHours);
+  int get hashCode => Object.hash(
+      countryCode, cityName, latitude, longitude, isUnknown, utcOffsetHours);
 }
 
 /// Approximate timezone offset of a location, in hours.
@@ -357,8 +379,21 @@ double locationUtcOffsetHours(AppLocation location) =>
     location.utcOffsetHours ??
     timezoneOffsetHours(location.longitude, countryCode: location.countryCode);
 
+/// Longitude used only to anchor phase dates before a location is
+/// defined: the device timezone's meridian. This is not a place and
+/// is never displayed or marked on the map.
+double calculationLongitude(AppLocation location) => location.isUnknown
+    ? DateTime.now().timeZoneOffset.inMinutes / 4.0
+    : location.longitude;
+
 /// Converts a UTC instant to the wall-clock time at [location].
+/// While unknown, the device local wall clock is used.
 DateTime utcToLocationWallClock(DateTime utc, AppLocation location) {
+  if (location.isUnknown) {
+    final local = utc.toLocal();
+    return DateTime(local.year, local.month, local.day, local.hour,
+        local.minute, local.second);
+  }
   final offsetMinutes = (locationUtcOffsetHours(location) * 60).round();
   return utc.add(Duration(minutes: offsetMinutes));
 }

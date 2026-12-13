@@ -82,13 +82,20 @@ class CalendarScreen extends StatefulWidget {
   /// continuam atrelados à data gregoriana absoluta de cada dia.
   final String calendarType;
 
+  /// Ajuste "Cálculo da Hégira" (-2..2 dias, padrão 0; Allyson,
+  /// 2026-12-13): desloca só a rotulagem Hijri — o mês Hijri
+  /// mostrado começa esse tanto de dias gregorianos antes/depois,
+  /// com os mesmos 29/30 dias, e marcas/fotos/hoje continuam na
+  /// data gregoriana absoluta de cada célula.
+  final int hijriOffsetDays;
+
   /// Mês gregoriano mostrado ao abrir (padrão: mês atual), sempre
   /// limitado ao intervalo navegável [minMonth]–[maxMonth].
   final DateTime? initialMonth;
 
   /// Longitude do local de observação: define o dia local das
   /// fases do catálogo do mês, como na lista "Datas das fases" da
-  /// tela inicial. O padrão é Recife, como no resto do app.
+  /// tela inicial. Sem local definido, usa-se o meridiano do fuso do aparelho.
   final double longitude;
 
   /// Latitude e país do local: orientação da Lua (hemisfério) e
@@ -102,9 +109,10 @@ class CalendarScreen extends StatefulWidget {
     this.calligraphyColor,
     this.sightingsVersion = 0,
     this.calendarType = calendarGregorian,
+    this.hijriOffsetDays = kHijriOffsetDefault,
     this.initialMonth,
-    this.longitude = defaultLongitude,
-    this.latitude = defaultLatitude,
+    this.longitude = 0,
+    this.latitude = 0,
     this.countryCode,
   });
 
@@ -142,7 +150,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   /// gregoriana [date].
   (int, int) _systemMonthOf(DateTime date) {
     if (widget.calendarType == calendarHijri) {
-      final h = gregorianToHijri(date);
+      final h = gregorianToHijri(date, offsetDays: widget.hijriOffsetDays);
       return (h.year, h.month);
     }
     if (widget.calendarType == calendarPersian) {
@@ -169,8 +177,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final date = DateTime(
         CalendarScreen.maxMonth.year, CalendarScreen.maxMonth.month, 31);
     final (y, m) = _systemMonthOf(date);
-    final lastDay = _systemFirstDay(y, m)
-        .add(Duration(days: _systemMonthLength(y, m) - 1));
+    final lastDay =
+        _systemFirstDay(y, m).add(Duration(days: _systemMonthLength(y, m) - 1));
     return lastDay.isAfter(date) ? _addMonths(y, m, -1) : (y, m);
   }
 
@@ -182,7 +190,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   DateTime _systemFirstDay(int year, int month) {
     final DateTime utc;
     if (widget.calendarType == calendarHijri) {
-      utc = hijriMonthStart(year, month);
+      utc = hijriMonthStart(year, month, offsetDays: widget.hijriOffsetDays);
     } else if (widget.calendarType == calendarPersian) {
       utc = persianToGregorian(year, month, 1);
     } else {
@@ -224,8 +232,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   /// Quantidade de dias do mês mostrado, no sistema escolhido:
   /// 29/30 no Hijrah, 31/30/29 (29–32 na era Borji) no Persa.
-  int get _shownMonthLength =>
-      _systemMonthLength(_shownYear, _shownMonthNum);
+  int get _shownMonthLength => _systemMonthLength(_shownYear, _shownMonthNum);
 
   @override
   void didUpdateWidget(CalendarScreen oldWidget) {
@@ -233,15 +240,20 @@ class _CalendarScreenState extends State<CalendarScreen> {
     if (oldWidget.sightingsVersion != widget.sightingsVersion) {
       _reload();
     }
-    if (oldWidget.calendarType != widget.calendarType) {
-      // Mantém o mesmo período absoluto: o novo sistema mostra o mês
-      // dele que contém o primeiro dia do mês antes mostrado. O
-      // primeiro dia é calculado com o tipo antigo, por isso a
-      // conversão é feita aqui e não em _shownMonthFirstDay (que já
-      // usaria o tipo novo).
+    if (oldWidget.calendarType != widget.calendarType ||
+        oldWidget.hijriOffsetDays != widget.hijriOffsetDays) {
+      // Mantém o mesmo período absoluto: o novo sistema (ou o novo
+      // ajuste da Hégira) mostra o mês dele que contém o primeiro
+      // dia do mês antes mostrado. O primeiro dia é calculado com o
+      // tipo e o ajuste antigos, por isso a conversão é feita aqui
+      // e não em _shownMonthFirstDay (que já usaria os novos).
       final DateTime firstDay;
       if (oldWidget.calendarType == calendarHijri) {
-        final utc = hijriMonthStart(_shownYear, _shownMonthNum);
+        final utc = hijriMonthStart(
+          _shownYear,
+          _shownMonthNum,
+          offsetDays: oldWidget.hijriOffsetDays,
+        );
         firstDay = DateTime(utc.year, utc.month, utc.day);
       } else if (oldWidget.calendarType == calendarPersian) {
         final utc = persianToGregorian(_shownYear, _shownMonthNum, 1);
@@ -278,7 +290,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   /// ano): Hijri no Hijrah, Jalali no Persa.
   (int, int, int) _convertedDate(DateTime day) {
     if (widget.calendarType == calendarHijri) {
-      final h = gregorianToHijri(day);
+      final h = gregorianToHijri(day, offsetDays: widget.hijriOffsetDays);
       return (h.day, h.month, h.year);
     }
     final p = gregorianToPersian(day);
@@ -637,12 +649,23 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
+              // Botões de marcação (Allyson, 2026-12-13): ícone e
+              // texto centrados como um grupo nos dois botões. O
+              // padding horizontal mantém o ícone inteiro dentro do
+              // botão quando o rótulo quebra em duas linhas (ex.:
+              // "Lua não visualizada" — sem ele, o padding só
+              // vertical deixava o ícone cortado na borda esquerda)
+              // e o textAlign.center centra cada linha do rótulo
+              // quebrado, em qualquer idioma (RTL incluído), fonte
+              // (12–18) e estado selecionado. Tamanho, cores e
+              // comportamento dos botões não mudam.
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 12),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12)),
                         side: BorderSide(
@@ -655,7 +678,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         foregroundColor: scheme.onSurface,
                       ),
                       icon: const Icon(Icons.visibility_outlined, size: 19),
-                      label: Text(_t('moonSighted')),
+                      label:
+                          Text(_t('moonSighted'), textAlign: TextAlign.center),
                       onPressed: () {
                         Navigator.of(context).pop();
                         _markDay(day, true);
@@ -666,7 +690,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 12),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12)),
                         side: BorderSide(
@@ -679,7 +704,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         foregroundColor: scheme.onSurface,
                       ),
                       icon: const Icon(Icons.visibility_off_outlined, size: 19),
-                      label: Text(_t('moonNotSighted')),
+                      label: Text(_t('moonNotSighted'),
+                          textAlign: TextAlign.center),
                       onPressed: () {
                         Navigator.of(context).pop();
                         _markDay(day, false);
@@ -767,8 +793,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
     // Primeiro dia da semana: sábado no calendário persa (a semana
     // persa começa no sábado, شنبه), segunda nos demais, como a
     // grade sempre foi.
-    final firstWeekday =
-        widget.calendarType == calendarPersian ? DateTime.saturday : DateTime.monday;
+    final firstWeekday = widget.calendarType == calendarPersian
+        ? DateTime.saturday
+        : DateTime.monday;
     final leadingBlanks = (firstDay.weekday - firstWeekday) % 7;
     final weekdayLabels = _weekdayLabels();
     // Fases do mês mostrado para o catálogo entre a grade e a
@@ -1083,16 +1110,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             onTap: () => _openDaySheet(day),
                             child: LayoutBuilder(
                               builder: (context, constraints) {
-                                // Lua do tamanho do bloco: cresce em telas largas
-                                // e encolhe nas estreitas, sem estourar o bloco.
-                                final moonSize = (constraints.maxWidth - 8)
-                                    .clamp(30.0, 48.0);
+                                // Formatação da web (Allyson, 2026-12-13):
+                                // Lua menor, cerca de 72% da largura da
+                                // célula, com respiro claro dos dois
+                                // lados, em vez de quase encostar nas
+                                // bordas como estava no app.
+                                final moonSize = (constraints.maxWidth * 0.72)
+                                    .clamp(26.0, 40.0);
                                 final scheme = Theme.of(context).colorScheme;
                                 return Container(
                                   decoration: BoxDecoration(
-                                    color: isToday
-                                        ? scheme.primary.withOpacity(0.15)
-                                        : scheme.surface,
+                                    // Hoje como na web: só contorno e
+                                    // brilho dourados, sem preenchimento.
+                                    color: scheme.surface,
                                     border: Border.all(
                                       color: isToday
                                           ? scheme.tertiary
@@ -1143,16 +1173,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                                       : scheme.onSurfaceVariant,
                                                 ),
                                           ),
-                                          const SizedBox(height: 3),
                                           // Lua realista (foto da web),
-                                          // centrada abaixo do número e
-                                          // sem o envólucro dourado
-                                          // (Allyson, 2026-12-12).
-                                          MoonWidget(
-                                            date: day,
-                                            size: moonSize,
-                                            latitude: widget.latitude,
-                                            rim: false,
+                                          // centrada no espaço abaixo do
+                                          // número, com respiro equilibrado
+                                          // em cima e embaixo, como na web
+                                          // (Allyson, 2026-12-13), e sem o
+                                          // envólucro dourado.
+                                          Expanded(
+                                            child: Center(
+                                              child: MoonWidget(
+                                                date: day,
+                                                size: moonSize,
+                                                latitude: widget.latitude,
+                                                rim: false,
+                                              ),
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -1184,10 +1219,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                                   : const Color(0xFFB0492F),
                                               shape: BoxShape.circle,
                                             ),
+                                            // ✓ verde = visualizada,
+                                            // ✗ vermelho = não visualizada
+                                            // (Allyson, 2026-12-13; antes
+                                            // eram + e −). Ícones vetoriais,
+                                            // não emoji.
                                             child: Icon(
                                               sighting.seen
-                                                  ? Icons.add
-                                                  : Icons.remove,
+                                                  ? Icons.check
+                                                  : Icons.close,
                                               size: 11,
                                               color: Colors.white,
                                             ),

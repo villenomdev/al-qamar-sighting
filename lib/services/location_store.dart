@@ -13,7 +13,7 @@ class LocationStore {
   static const String _lonKey = 'location_longitude';
   static const String _utcOffsetKey = 'location_utc_offset';
 
-  /// Loads the saved location, or the default (Recife, Brazil).
+  /// Loads the saved location, or unknown when none was defined.
   Future<AppLocation> load() async {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_customKey) == true) {
@@ -35,7 +35,7 @@ class LocationStore {
           utcOffsetHours: prefs.getDouble(_utcOffsetKey),
         );
       }
-      return AppLocation.defaultLocation;
+      return AppLocation.unknown;
     }
     final code = prefs.getString(_countryKey);
     final cityName = prefs.getString(_cityKey);
@@ -43,14 +43,21 @@ class LocationStore {
       final found = findLocation(code, cityName);
       if (found != null) return found;
     }
-    return AppLocation.defaultLocation;
+    return AppLocation.unknown;
   }
 
   /// Saves the selected location (a city, or a custom location typed
   /// by the user).
   Future<void> save(AppLocation location) async {
     final prefs = await SharedPreferences.getInstance();
-    if (location.isCustom) {
+    if (location.isUnknown) {
+      await prefs.remove(_customKey);
+      await prefs.remove(_countryKey);
+      await prefs.remove(_cityKey);
+      await prefs.remove(_latKey);
+      await prefs.remove(_lonKey);
+      await prefs.remove(_utcOffsetKey);
+    } else if (location.isCustom) {
       await prefs.setBool(_customKey, true);
       await prefs.setString(_cityKey, location.cityName);
       await prefs.setDouble(_latKey, location.latitude);
@@ -94,7 +101,7 @@ class LocationStore {
   /// (great-circle distance). Used after a GPS fix to snap the
   /// position to a named city instead of showing bare coordinates.
   static AppLocation nearestCity(double latitude, double longitude) {
-    var best = AppLocation.defaultLocation;
+    AppLocation? best;
     var bestDistance = double.infinity;
     for (final country in allCountries) {
       for (final city in country.cities) {
@@ -116,7 +123,7 @@ class LocationStore {
         }
       }
     }
-    return best;
+    return best ?? AppLocation.unknown;
   }
 
   static double _haversineKm(

@@ -11,6 +11,7 @@
 //       "languageCode": "pt",
 //       "interfaceStyle": "dark",
 //       "fontSize": 14,
+//       "hijriOffsetDays": 0,
 //       "location": {
 //         "countryCode": "BR", "countryName": "Brazil",
 //         "cityName": "Recife", "latitude": -8.05,
@@ -48,6 +49,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../l10n/strings.dart';
 import '../models/location.dart';
+import 'hijri_calendar.dart';
 import '../models/reminder.dart';
 import '../models/sighting.dart';
 import '../theme/app_theme.dart';
@@ -68,25 +70,35 @@ class BackupSettings {
   final double fontSize;
   final AppLocation location;
 
+  /// Ajuste "Cálculo da Hégira" (-2..2 dias, padrão 0; Allyson,
+  /// 2026-12-13). Backups antigos sem o campo importam como 0.
+  final int hijriOffsetDays;
+
   const BackupSettings({
     required this.languageCode,
     required this.interfaceStyle,
     required this.fontSize,
     required this.location,
+    this.hijriOffsetDays = kHijriOffsetDefault,
   });
 
   Map<String, dynamic> toJson() => {
         'languageCode': languageCode,
         'interfaceStyle': interfaceStyle,
         'fontSize': fontSize,
-        'location': {
-          'countryCode': location.countryCode,
-          'countryName': location.countryName,
-          'cityName': location.cityName,
-          'latitude': location.latitude,
-          'longitude': location.longitude,
-          'isCustom': location.isCustom,
-        },
+        'hijriOffsetDays': clampHijriOffset(hijriOffsetDays),
+        'location': location.isUnknown
+            ? null
+            : {
+                'countryCode': location.countryCode,
+                'countryName': location.countryName,
+                'cityName': location.cityName,
+                'latitude': location.latitude,
+                'longitude': location.longitude,
+                'isCustom': location.isCustom,
+                if (location.utcOffsetHours != null)
+                  'utcOffsetHours': location.utcOffsetHours,
+              },
       };
 
   /// Lê as configurações de um JSON, caindo para os padrões do app
@@ -105,8 +117,13 @@ class BackupSettings {
     final fontSize = clampFontSize(
       (json['fontSize'] as num?)?.toDouble() ?? kFontSizeDefault,
     );
+    // Backup antigo sem o ajuste da Hégira: padrão 0; valor fora
+    // do intervalo da barra é limitado a -2..2.
+    final hijriOffsetDays = clampHijriOffset(
+      (json['hijriOffsetDays'] as num?)?.round() ?? kHijriOffsetDefault,
+    );
 
-    AppLocation location = AppLocation.defaultLocation;
+    AppLocation location = AppLocation.unknown;
     final rawLocation = json['location'];
     if (rawLocation is Map<String, dynamic>) {
       final lat = (rawLocation['latitude'] as num?)?.toDouble();
@@ -125,6 +142,7 @@ class BackupSettings {
             name: cityName,
             latitude: lat,
             longitude: lon,
+            utcOffsetHours: (rawLocation['utcOffsetHours'] as num?)?.toDouble(),
           );
         } else {
           location = AppLocation(
@@ -143,6 +161,7 @@ class BackupSettings {
       interfaceStyle: interfaceStyle,
       fontSize: fontSize,
       location: location,
+      hijriOffsetDays: hijriOffsetDays,
     );
   }
 }
@@ -235,7 +254,7 @@ class BackupData {
             languageCode: 'pt',
             interfaceStyle: themeDefault,
             fontSize: kFontSizeDefault,
-            location: AppLocation.defaultLocation,
+            location: AppLocation.unknown,
           );
     final rawSightings = json['sightings'];
     final sightings = <BackupSighting>[];

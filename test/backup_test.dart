@@ -88,7 +88,7 @@ void main() {
       expect(parsed.settings.interfaceStyle, themeDefault);
       expect(parsed.settings.fontSize, kFontSizeMax,
           reason: 'a font size above the limit is clamped to 18');
-      expect(parsed.settings.location, AppLocation.defaultLocation);
+      expect(parsed.settings.location, AppLocation.unknown);
     });
   });
 

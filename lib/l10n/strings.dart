@@ -758,27 +758,56 @@ const Map<String, Map<String, String>> appStrings = {
     'tr': 'Örnek noktaları göster',
     'ru': 'Показать примерные точки',
   },
+  'unknownLocation': {
+    'pt': 'Desconhecido',
+    'es': 'Desconocido',
+    'it': 'Sconosciuto',
+    'en': 'Unknown',
+    'fr': 'Inconnu',
+    'de': 'Unbekannt',
+    'ar': 'غير معروف',
+    'fa': 'نامشخص',
+    'ur': 'نامعلوم',
+    'hi': 'अज्ञात',
+    'bn': 'অজানা',
+    'ps': 'نامعلوم',
+    'id': 'Tidak diketahui',
+    'tr': 'Bilinmiyor',
+    'ru': 'Неизвестно',
+  },
+  'setLocationHint': {
+    'pt': 'Defina sua localização em Configurações ou use o GPS.',
+    'es': 'Define tu ubicación en Ajustes o usa el GPS.',
+    'it': 'Imposta la tua posizione nelle Impostazioni o usa il GPS.',
+    'en': 'Set your location in Settings or use GPS.',
+    'fr': 'Définissez votre position dans les Réglages ou utilisez le GPS.',
+    'de': 'Lege deinen Standort in den Einstellungen fest oder nutze GPS.',
+    'ar': 'حدد موقعك في الإعدادات أو استخدم GPS.',
+    'fa': 'مکان خود را در تنظیمات تعیین کنید یا از GPS استفاده کنید.',
+    'ur': 'ترتیبات میں اپنا مقام مقرر کریں یا GPS استعمال کریں۔',
+    'hi': 'सेटिंग्स में अपना स्थान तय करें या GPS का उपयोग करें।',
+    'bn': 'সেটিংসে আপনার অবস্থান নির্ধারণ করুন বা GPS ব্যবহার করুন।',
+    'ps': 'په ترتیباتو کې خپل ځای وټاکئ یا GPS وکاروئ۔',
+    'id': 'Tetapkan lokasi Anda di Pengaturan atau gunakan GPS.',
+    'tr': 'Konumunuzu Ayarlar’da belirleyin veya GPS kullanın.',
+    'ru': 'Укажите местоположение в настройках или используйте GPS.',
+  },
   'locationPermissionDenied': {
-    'pt': 'Permissão de localização negada. Usando Recife como padrão.',
-    'es': 'Permiso de ubicación denegado. Usando Recife como predeterminado.',
-    'it': 'Permesso di posizione negato. Uso Recife come predefinito.',
-    'en': 'Location permission denied. Using Recife as default.',
-    'fr': 'Permission de localisation refusée. Recife utilisé par défaut.',
-    'de':
-        'Standortberechtigung verweigert. Recife wird als Standard verwendet.',
-    'ar': 'تم رفض إذن الموقع. استخدام ريسيفي كموقع افتراضي.',
-    'fa': 'دسترسی به مکان رد شد. رسیفی به‌عنوان پیش‌فرض استفاده می‌شود.',
-    'ur':
-        'مقام کی اجازت مسترد کر دی گئی۔ Recife کو بطور پیش فرض استعمال کیا جا رہا ہے۔',
-    'hi':
-        'स्थान की अनुमति अस्वीकार कर दी गई। Recife को डिफ़ॉल्ट के रूप में उपयोग किया जा रहा है।',
-    'bn':
-        'অবস্থানের অনুমতি প্রত্যাখ্যান করা হয়েছে। Recife ডিফল্ট হিসাবে ব্যবহৃত হচ্ছে।',
-    'ps': 'د ځای اجازه رد شوه۔ Recife د ډیفالټ په توګه کارول کېږي۔',
-    'id': 'Izin lokasi ditolak. Menggunakan Recife sebagai bawaan.',
-    'tr': 'Konum izni reddedildi. Varsayılan olarak Recife kullanılıyor.',
-    'ru':
-        'Разрешение на геолокацию отклонено. По умолчанию используется Recife.',
+    'pt': 'Permissão de localização negada.',
+    'es': 'Permiso de ubicación denegado.',
+    'it': 'Permesso di posizione negato.',
+    'en': 'Location permission denied.',
+    'fr': 'Permission de localisation refusée.',
+    'de': 'Standortberechtigung verweigert.',
+    'ar': 'تم رفض إذن الموقع.',
+    'fa': 'دسترسی به مکان رد شد.',
+    'ur': 'مقام کی اجازت مسترد کر دی گئی۔',
+    'hi': 'स्थान की अनुमति अस्वीकार कर दी गई।',
+    'bn': 'অবস্থানের অনুমতি প্রত্যাখ্যান করা হয়েছে।',
+    'ps': 'د ځای اجازه رد شوه۔',
+    'id': 'Izin lokasi ditolak.',
+    'tr': 'Konum izni reddedildi.',
+    'ru': 'Разрешение на геолокацию отклонено.',
   },
   'noSightingsYet': {
     'pt': 'Nenhuma visualização registrada ainda.',
@@ -2944,11 +2973,12 @@ const Map<String, Map<String, String>> appStrings = {
     'tr': 'Geçersiz yedek dosyası',
     'ru': 'Недействительный файл резервной копии',
   },
-  // Tipo de calendário (Allyson, 2026-12-11): Configurações >
-  // Interface > "Calendário" (subtítulo "Tipo"), com as opções
-  // Gregoriano, Hijrah e Persa. Os nomes dos meses persas são
-  // nomes próprios transliterados e devem ser revisados por um
-  // falante nativo antes de uma versão pública.
+  // Tipo de calendário (Allyson, 2026-12-11; divisor próprio em
+  // 2026-12-13): Configurações > Calendário > "Tipo", com as opções
+  // Gregoriano, Hijrah e Persa, e "Cálculo da Hégira" logo abaixo.
+  // Os nomes dos meses persas são nomes próprios transliterados e
+  // devem ser revisados por um falante nativo antes de uma versão
+  // pública.
   'calendarType': {
     'pt': 'Calendário',
     'es': 'Calendario',
@@ -2982,6 +3012,43 @@ const Map<String, Map<String, String>> appStrings = {
     'id': 'Jenis',
     'tr': 'Tür',
     'ru': 'Тип',
+  },
+  // "Cálculo da Hégira" (Allyson, 2026-12-13): barra de -2 a 2 em
+  // Configurações > Calendário que desloca os dias do calendário
+  // da Hégira; positivo avança a data Hijri, negativo volta.
+  'hijriCalculation': {
+    'pt': 'Cálculo da Hégira',
+    'es': 'Cálculo de la Hégira',
+    'it': "Calcolo dell'Egira",
+    'en': 'Hijri calculation',
+    'fr': "Calcul de l'Hégire",
+    'de': 'Hidschra-Berechnung',
+    'ar': 'حساب الهجرة',
+    'fa': 'محاسبه هجری',
+    'ur': 'ہجری حساب',
+    'hi': 'हिजरी गणना',
+    'bn': 'হিজরি হিসাব',
+    'ps': 'هجري حساب',
+    'id': 'Perhitungan Hijriah',
+    'tr': 'Hicri hesaplama',
+    'ru': 'Расчёт Хиджры',
+  },
+  'hijriCalculationSubtitle': {
+    'pt': 'Diminua ou aumente os dias',
+    'es': 'Disminuye o aumenta los días',
+    'it': 'Diminuisci o aumenta i giorni',
+    'en': 'Decrease or increase the days',
+    'fr': 'Diminuez ou augmentez les jours',
+    'de': 'Tage verringern oder erhöhen',
+    'ar': 'أنقص الأيام أو زدها',
+    'fa': 'روزها را کم یا زیاد کنید',
+    'ur': 'دن کم یا زیادہ کریں',
+    'hi': 'दिन घटाएँ या बढ़ाएँ',
+    'bn': 'দিন কমান বা বাড়ান',
+    'ps': 'ورځې کمې یا زیاتې کړئ',
+    'id': 'Kurangi atau tambah hari',
+    'tr': 'Günleri azaltın veya artırın',
+    'ru': 'Уменьшите или увеличьте дни',
   },
   'calendarGregorian': {
     'pt': 'Gregoriano',
@@ -3522,56 +3589,72 @@ const Map<String, Map<String, String>> appStrings = {
     'tr': 'Hatırlatmayı sil',
     'ru': 'Удалить напоминание',
   },
-  'testNotification': {
-    'pt': 'Testar notificação',
-    'es': 'Probar notificación',
-    'it': 'Prova notifica',
-    'en': 'Test notification',
-    'fr': 'Tester la notification',
-    'de': 'Benachrichtigung testen',
-    'ar': 'اختبار الإشعار',
-    'fa': 'آزمایش اعلان',
-    'ur': 'نوٹیفکیشن آزمائیں',
-    'hi': 'सूचना का परीक्षण करें',
-    'bn': 'বিজ্ঞপ্তি পরীক্ষা করুন',
-    'ps': 'خبرتیا وازمایئ',
-    'id': 'Uji notifikasi',
-    'tr': 'Bildirimi test et',
-    'ru': 'Проверить уведомление',
+  // Mensagens de agendamento (Allyson, 2026-12-13): distinguir
+  // notificação desligada de alarme exato negado (nesse caso o
+  // lembrete é agendado no modo inexato, sem banner de recusa).
+  'reminderNotificationPermissionDenied': {
+    'pt':
+        'O lembrete ficou salvo e agendado, mas as notificações do app estão desligadas; ative em Configurações do Android > Apps > Al-Qamar Sighting > Notificações',
+    'es':
+        'El recordatorio se guardó y programó, pero las notificaciones de la app están desactivadas; actívalas en Ajustes de Android > Aplicaciones > Al-Qamar Sighting > Notificaciones',
+    'it':
+        'Il promemoria è salvato e programmato, ma le notifiche dell’app sono disattivate; attivale in Impostazioni Android > App > Al-Qamar Sighting > Notifiche',
+    'en':
+        'The reminder was saved and scheduled, but app notifications are off; turn them on in Android Settings > Apps > Al-Qamar Sighting > Notifications',
+    'fr':
+        'Le rappel est enregistré et programmé, mais les notifications de l’application sont désactivées ; activez-les dans Paramètres Android > Applications > Al-Qamar Sighting > Notifications',
+    'de':
+        'Die Erinnerung wurde gespeichert und geplant, aber die App-Benachrichtigungen sind aus; aktivieren Sie sie in Android-Einstellungen > Apps > Al-Qamar Sighting > Benachrichtigungen',
+    'ar':
+        'حُفظ التذكير وجُدول، لكن إشعارات التطبيق متوقفة؛ فعّلها من إعدادات أندرويد > التطبيقات > Al-Qamar Sighting > الإشعارات',
+    'fa':
+        'یادآوری ذخیره و زمان‌بندی شد، اما اعلان‌های برنامه خاموش است؛ آن را در تنظیمات اندروید > برنامه‌ها > Al-Qamar Sighting > اعلان‌ها فعال کنید',
+    'ur':
+        'یاد دہانی محفوظ اور شیڈول ہو گئی، مگر ایپ کی نوٹیفکیشن بند ہیں؛ اینڈرائیڈ سیٹنگز > ایپس > Al-Qamar Sighting > نوٹیفکیشن میں فعال کریں',
+    'hi':
+        'अनुस्मारक सहेजा और शेड्यूल किया गया, लेकिन ऐप की सूचनाएं बंद हैं; Android सेटिंग > ऐप्स > Al-Qamar Sighting > सूचनाएं में चालू करें',
+    'bn':
+        'অনুস্মারক সংরক্ষিত ও নির্ধারিত হয়েছে, কিন্তু অ্যাপের বিজ্ঞপ্তি বন্ধ আছে; Android সেটিংস > অ্যাপস > Al-Qamar Sighting > বিজ্ঞপ্তি থেকে চালু করুন',
+    'ps':
+        'یادونه خوندي او مهالوېش شوه، خو د اپ خبرتیاوې بندې دي؛ د Android په تنظیماتو > اپونو > Al-Qamar Sighting > خبرتیاوو کې یې فعالې کړئ',
+    'id':
+        'Pengingat tersimpan dan terjadwal, tetapi notifikasi aplikasi mati; aktifkan di Pengaturan Android > Aplikasi > Al-Qamar Sighting > Notifikasi',
+    'tr':
+        'Hatırlatma kaydedildi ve zamanlandı, ancak uygulama bildirimleri kapalı; Android Ayarları > Uygulamalar > Al-Qamar Sighting > Bildirimler bölümünden açın',
+    'ru':
+        'Напоминание сохранено и запланировано, но уведомления приложения выключены; включите их в Настройки Android > Приложения > Al-Qamar Sighting > Уведомления',
   },
-  'testNotificationSubtitle': {
-    'pt': 'Envia uma notificação agora para conferir se chega',
-    'es': 'Envía una notificación ahora para comprobar que llega',
-    'it': 'Invia subito una notifica per verificare che arrivi',
-    'en': 'Sends a notification now to check it arrives',
-    'fr': 'Envoie une notification maintenant pour vérifier sa réception',
-    'de': 'Sendet jetzt eine Benachrichtigung zur Kontrolle',
-    'ar': 'يرسل إشعارًا الآن للتأكد من وصوله',
-    'fa': 'همین حالا اعلانی می‌فرستد تا رسیدنش بررسی شود',
-    'ur': 'ابھی ایک نوٹیفکیشن بھیج کر پہنچنے کی جانچ کریں',
-    'hi': 'अभी एक सूचना भेजकर पहुंचने की जांच करें',
-    'bn': 'এখনই একটি বিজ্ঞপ্তি পাঠিয়ে পৌঁছানো যাচাই করুন',
-    'ps': 'اوس یوه خبرتیا واستوئ چې رسېدل یې وګورئ',
-    'id': 'Kirim notifikasi sekarang untuk memeriksa kedatangannya',
-    'tr': 'Ulaştığını kontrol etmek için şimdi bildirim gönderir',
-    'ru': 'Отправляет уведомление сейчас для проверки',
-  },
-  'testNotificationBody': {
-    'pt': 'Se você está vendo isto, as notificações estão funcionando',
-    'es': 'Si ves esto, las notificaciones funcionan',
-    'it': 'Se vedi questo, le notifiche funzionano',
-    'en': 'If you can see this, notifications are working',
-    'fr': 'Si vous voyez ceci, les notifications fonctionnent',
-    'de': 'Wenn Sie dies sehen, funktionieren die Benachrichtigungen',
-    'ar': 'إذا كنت ترى هذا، فالإشعارات تعمل',
-    'fa': 'اگر این را می‌بینید، اعلان‌ها کار می‌کنند',
-    'ur': 'اگر آپ یہ دیکھ رہے ہیں تو نوٹیفکیشن کام کر رہی ہیں',
-    'hi': 'यदि आप यह देख रहे हैं, तो सूचनाएं काम कर रही हैं',
-    'bn': 'আপনি এটি দেখতে পেলে বিজ্ঞপ্তি কাজ করছে',
-    'ps': 'که دا وینئ، خبرتیاوې کار کوي',
-    'id': 'Jika Anda melihat ini, notifikasi berfungsi',
-    'tr': 'Bunu görüyorsanız bildirimler çalışıyor',
-    'ru': 'Если вы это видите, уведомления работают',
+  'reminderScheduledInexact': {
+    'pt':
+        'O lembrete ficou salvo e agendado, mas pode chegar alguns minutos atrasado; para o horário exato, ative em Configurações do Android > Apps > Al-Qamar Sighting > Alarmes e lembretes',
+    'es':
+        'El recordatorio se guardó y programó, pero puede llegar unos minutos tarde; para la hora exacta, actívalo en Ajustes de Android > Aplicaciones > Al-Qamar Sighting > Alarmas y recordatorios',
+    'it':
+        'Il promemoria è salvato e programmato, ma può arrivare con qualche minuto di ritardo; per l’ora esatta, attivalo in Impostazioni Android > App > Al-Qamar Sighting > Sveglie e promemoria',
+    'en':
+        'The reminder was saved and scheduled, but may arrive a few minutes late; for the exact time, allow it in Android Settings > Apps > Al-Qamar Sighting > Alarms & reminders',
+    'fr':
+        'Le rappel est enregistré et programmé, mais peut arriver avec quelques minutes de retard ; pour l’heure exacte, autorisez-le dans Paramètres Android > Applications > Al-Qamar Sighting > Alarmes et rappels',
+    'de':
+        'Die Erinnerung wurde gespeichert und geplant, kann aber einige Minuten zu spät kommen; für die genaue Zeit erlauben Sie sie in Android-Einstellungen > Apps > Al-Qamar Sighting > Wecker und Erinnerungen',
+    'ar':
+        'حُفظ التذكير وجُدول، لكنه قد يصل متأخرًا بضع دقائق؛ للوقت الدقيق، اسمح به من إعدادات أندرويد > التطبيقات > Al-Qamar Sighting > المنبهات والتذكيرات',
+    'fa':
+        'یادآوری ذخیره و زمان‌بندی شد، اما ممکن است چند دقیقه دیر برسد؛ برای زمان دقیق، آن را در تنظیمات اندروید > برنامه‌ها > Al-Qamar Sighting > هشدارها و یادآوری‌ها مجاز کنید',
+    'ur':
+        'یاد دہانی محفوظ اور شیڈول ہو گئی، مگر چند منٹ دیر سے آ سکتی ہے؛ درست وقت کے لیے اینڈرائیڈ سیٹنگز > ایپس > Al-Qamar Sighting > الارم اور یاد دہانیاں میں اجازت دیں',
+    'hi':
+        'अनुस्मारक सहेजा और शेड्यूल किया गया, लेकिन कुछ मिनट देर से आ सकता है; सटीक समय के लिए Android सेटिंग > ऐप्स > Al-Qamar Sighting > अलार्म और अनुस्मारक में अनुमति दें',
+    'bn':
+        'অনুস্মারক সংরক্ষিত ও নির্ধারিত হয়েছে, তবে কয়েক মিনিট দেরিতে আসতে পারে; সঠিক সময়ের জন্য Android সেটিংস > অ্যাপস > Al-Qamar Sighting > অ্যালার্ম ও অনুস্মারক থেকে অনুমতি দিন',
+    'ps':
+        'یادونه خوندي او مهالوېش شوه، خو کېدای شي څو دقیقې ناوخته راشي؛ د کره وخت لپاره د Android په تنظیماتو > اپونو > Al-Qamar Sighting > الارمونو او یادونو کې اجازه ورکړئ',
+    'id':
+        'Pengingat tersimpan dan terjadwal, tetapi bisa tiba beberapa menit terlambat; untuk waktu yang tepat, izinkan di Pengaturan Android > Aplikasi > Al-Qamar Sighting > Alarm & pengingat',
+    'tr':
+        'Hatırlatma kaydedildi ve zamanlandı, ancak birkaç dakika geç gelebilir; tam saati için Android Ayarları > Uygulamalar > Al-Qamar Sighting > Alarmlar ve hatırlatıcılar bölümünden izin verin',
+    'ru':
+        'Напоминание сохранено и запланировано, но может прийти на несколько минут позже; для точного времени разрешите в Настройки Android > Приложения > Al-Qamar Sighting > Будильники и напоминания',
   },
   'reminderScheduleFailed': {
     'pt':
@@ -3586,15 +3669,24 @@ const Map<String, Map<String, String>> appStrings = {
         'Le rappel est enregistré, mais le système a refusé sa programmation ; vérifiez les autorisations de notification et d’alarme de l’application',
     'de':
         'Die Erinnerung wurde gespeichert, aber das System hat die Planung abgelehnt; prüfen Sie die Benachrichtigungs- und Alarmberechtigungen der App',
-    'ar': 'حُفظ التذكير لكن النظام رفض جدولته؛ تحقق من أذونات الإشعارات والمنبهات للتطبيق',
-    'fa': 'یادآوری ذخیره شد اما سیستم زمان‌بندی را رد کرد؛ مجوزهای اعلان و هشدار برنامه را بررسی کنید',
-    'ur': 'یاد دہانی محفوظ ہو گئی مگر نظام نے شیڈول مسترد کر دیا؛ ایپ کی نوٹیفکیشن اور الارم اجازتیں دیکھیں',
-    'hi': 'अनुस्मारक सहेजा गया, लेकिन सिस्टम ने शेड्यूल अस्वीकार कर दिया; ऐप की सूचना और अलार्म अनुमतियां जांचें',
-    'bn': 'অনুস্মারক সংরক্ষিত হয়েছে, কিন্তু সিস্টেম সময়সূচি প্রত্যাখ্যান করেছে; অ্যাপের বিজ্ঞপ্তি ও অ্যালার্ম অনুমতি দেখুন',
-    'ps': 'یادونه خوندي شوه خو سیسټم مهالوېش رد کړ؛ د اپ خبرتیا او الارم اجازې وګورئ',
-    'id': 'Pengingat tersimpan, tetapi sistem menolak penjadwalan; periksa izin notifikasi dan alarm aplikasi',
-    'tr': 'Hatırlatma kaydedildi ancak sistem zamanlamayı reddetti; uygulamanın bildirim ve alarm izinlerini kontrol edin',
-    'ru': 'Напоминание сохранено, но система отклонила расписание; проверьте разрешения приложения на уведомления и будильники',
+    'ar':
+        'حُفظ التذكير لكن النظام رفض جدولته؛ تحقق من أذونات الإشعارات والمنبهات للتطبيق',
+    'fa':
+        'یادآوری ذخیره شد اما سیستم زمان‌بندی را رد کرد؛ مجوزهای اعلان و هشدار برنامه را بررسی کنید',
+    'ur':
+        'یاد دہانی محفوظ ہو گئی مگر نظام نے شیڈول مسترد کر دیا؛ ایپ کی نوٹیفکیشن اور الارم اجازتیں دیکھیں',
+    'hi':
+        'अनुस्मारक सहेजा गया, लेकिन सिस्टम ने शेड्यूल अस्वीकार कर दिया; ऐप की सूचना और अलार्म अनुमतियां जांचें',
+    'bn':
+        'অনুস্মারক সংরক্ষিত হয়েছে, কিন্তু সিস্টেম সময়সূচি প্রত্যাখ্যান করেছে; অ্যাপের বিজ্ঞপ্তি ও অ্যালার্ম অনুমতি দেখুন',
+    'ps':
+        'یادونه خوندي شوه خو سیسټم مهالوېش رد کړ؛ د اپ خبرتیا او الارم اجازې وګورئ',
+    'id':
+        'Pengingat tersimpan, tetapi sistem menolak penjadwalan; periksa izin notifikasi dan alarm aplikasi',
+    'tr':
+        'Hatırlatma kaydedildi ancak sistem zamanlamayı reddetti; uygulamanın bildirim ve alarm izinlerini kontrol edin',
+    'ru':
+        'Напоминание сохранено, но система отклонила расписание; проверьте разрешения приложения на уведомления и будильники',
   },
   'phaseAlertBody': {
     'pt': 'A fase da Lua escolhida chegou',

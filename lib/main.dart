@@ -21,6 +21,7 @@ import 'screens/home_screen.dart';
 import 'screens/map_screen.dart';
 import 'screens/settings_screen.dart';
 import 'services/backup_service.dart';
+import 'services/hijri_calendar.dart';
 import 'services/location_store.dart';
 import 'services/notification_service.dart';
 import 'services/reminder_store.dart';
@@ -60,18 +61,22 @@ class AlQamarApp extends StatefulWidget {
   State<AlQamarApp> createState() => _AlQamarAppState();
 }
 
-class _AlQamarAppState extends State<AlQamarApp>
-    with WidgetsBindingObserver {
+class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
   static const String _languageKey = 'language_code';
   static const String _interfaceKey = 'interface_style';
   static const String _fontSizeKey = 'font_size';
   static const String _calendarTypeKey = 'calendar_type';
+  static const String _hijriOffsetKey = 'hijri_offset_days';
   String _languageCode = 'pt';
   String _interfaceStyle = themeDefault;
   double _fontSize = kFontSizeDefault;
   String _calendarType = calendarTypeDefault;
+
+  /// Ajuste "Cálculo da Hégira" (-2..2 dias, padrão 0; Allyson,
+  /// 2026-12-13), em Configurações > Calendário.
+  int _hijriOffsetDays = kHijriOffsetDefault;
   int _currentIndex = 0;
-  AppLocation _location = AppLocation.defaultLocation;
+  AppLocation _location = AppLocation.unknown;
   final LocationStore _locationStore = LocationStore();
 
   /// Versão dos registros do calendário: sobe a cada importação de
@@ -113,8 +118,7 @@ class _AlQamarAppState extends State<AlQamarApp>
     // permissão nas configurações do Android), reagenda tudo sem
     // pedir permissão: alarmes criados antes da concessão passam
     // a valer com a permissão nova.
-    if (state == AppLifecycleState.resumed &&
-        _reminderData.isNotEmpty) {
+    if (state == AppLifecycleState.resumed && _reminderData.isNotEmpty) {
       _notificationScheduler.rescheduleAll(
         _reminderData,
         languageCode: _languageCode,
@@ -129,6 +133,7 @@ class _AlQamarAppState extends State<AlQamarApp>
       _loadInterface(),
       _loadFontSize(),
       _loadCalendarType(),
+      _loadHijriOffset(),
       _loadLocation(),
     ]);
     await _loadReminders();
@@ -166,6 +171,14 @@ class _AlQamarAppState extends State<AlQamarApp>
     }
   }
 
+  Future<void> _loadHijriOffset() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getInt(_hijriOffsetKey);
+    if (saved != null) {
+      setState(() => _hijriOffsetDays = clampHijriOffset(saved));
+    }
+  }
+
   Future<void> _loadLocation() async {
     final saved = await _locationStore.load();
     if (mounted) setState(() => _location = saved);
@@ -196,6 +209,13 @@ class _AlQamarAppState extends State<AlQamarApp>
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_calendarTypeKey, type);
     setState(() => _calendarType = type);
+  }
+
+  Future<void> _changeHijriOffset(int offsetDays) async {
+    final clamped = clampHijriOffset(offsetDays);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_hijriOffsetKey, clamped);
+    setState(() => _hijriOffsetDays = clamped);
   }
 
   Future<void> _changeLocation(AppLocation location) async {
@@ -229,9 +249,11 @@ class _AlQamarAppState extends State<AlQamarApp>
   }
 
   /// "Alerta de fases da Lua": salva as fases escolhidas, pede a
-  /// permissão de notificações e agenda os alertas. Devolve se a
-  /// permissão foi concedida.
-  Future<bool> _changePhaseAlerts(Set<String> phaseAlerts) async {
+  /// permissão de notificações e agenda os alertas. Devolve o
+  /// resultado detalhado (exato, inexato, notificações desligadas
+  /// ou falha) para a interface mostrar a mensagem certa.
+  Future<ReminderScheduleOutcome> _changePhaseAlerts(
+      Set<String> phaseAlerts) async {
     final updated = _reminderData.copyWith(
       phaseAlerts: phaseAlerts.where(isValidMoonPhaseAlertKey).toSet(),
     );
@@ -243,40 +265,39 @@ class _AlQamarAppState extends State<AlQamarApp>
         languageCode: _languageCode,
         location: _location,
       );
-      return true;
+      return ReminderScheduleOutcome.exact;
     }
-    final granted = await _notificationScheduler.requestPermission();
+    final permission = await _notificationScheduler.requestPermission();
     final scheduled = await _notificationScheduler.schedulePhaseAlerts(
       phaseAlerts: updated.phaseAlerts,
       languageCode: _languageCode,
       location: _location,
     );
-    return granted && scheduled;
+    return combineScheduleOutcome(
+      notificationsGranted: permission.notificationsGranted,
+      scheduled: scheduled,
+    );
   }
 
   /// "Criar meu lembrete": salva o lembrete, pede acesso às
   /// notificações e agenda a notificação para a data/hora escolhida.
-  /// Devolve se a permissão foi concedida.
-  Future<bool> _createReminder(UserReminder reminder) async {
+  /// Devolve o resultado detalhado do agendamento.
+  Future<ReminderScheduleOutcome> _createReminder(UserReminder reminder) async {
     final reminders = [..._reminderData.reminders, reminder]
       ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
     final updated = _reminderData.copyWith(reminders: reminders);
     setState(() => _reminderData = updated);
     await _reminderStore.save(updated);
-    final granted = await _notificationScheduler.requestPermission();
+    final permission = await _notificationScheduler.requestPermission();
     final scheduled = await _notificationScheduler.scheduleReminder(
       reminder,
       languageCode: _languageCode,
     );
-    return granted && scheduled;
+    return combineScheduleOutcome(
+      notificationsGranted: permission.notificationsGranted,
+      scheduled: scheduled,
+    );
   }
-
-  /// "Testar notificação": mostra uma notificação imediata para o
-  /// usuário confirmar que elas chegam no aparelho.
-  Future<bool> _testNotification() =>
-      _notificationScheduler.showTestNotification(
-        languageCode: _languageCode,
-      );
 
   Future<void> _deleteReminder(UserReminder reminder) async {
     final updated = _reminderData.copyWith(
@@ -309,6 +330,7 @@ class _AlQamarAppState extends State<AlQamarApp>
           interfaceStyle: _interfaceStyle,
           fontSize: _fontSize,
           location: _location,
+          hijriOffsetDays: _hijriOffsetDays,
         ),
         sightings: sightings,
         reminders: _reminderData,
@@ -358,6 +380,7 @@ class _AlQamarAppState extends State<AlQamarApp>
       await _changeLanguage(data.settings.languageCode);
       await _changeInterface(data.settings.interfaceStyle);
       await _changeFontSize(data.settings.fontSize);
+      await _changeHijriOffset(data.settings.hijriOffsetDays);
       await _changeLocation(data.settings.location);
       if (data.reminders.isNotEmpty) {
         // Lembretes restaurados voltam a tocar: pede a permissão de
@@ -436,6 +459,7 @@ class _AlQamarAppState extends State<AlQamarApp>
         // As datas da seção "Datas das fases" seguem o calendário
         // escolhido em Configurações (Allyson, 2026-12-11).
         calendarType: _calendarType,
+        hijriOffsetDays: _hijriOffsetDays,
       ),
       CalendarScreen(
         languageCode: _languageCode,
@@ -444,16 +468,18 @@ class _AlQamarAppState extends State<AlQamarApp>
         calligraphyColor: palette.calligraphyColor,
         sightingsVersion: _sightingsVersion,
         calendarType: _calendarType,
+        hijriOffsetDays: _hijriOffsetDays,
         // O catálogo de fases do mês usa o dia local do local de
         // observação, como a lista da tela inicial.
-        longitude: _location.longitude,
-        latitude: _location.latitude,
-        countryCode: _location.countryCode,
+        longitude: calculationLongitude(_location),
+        latitude: _location.isUnknown ? 0 : _location.latitude,
+        countryCode: _location.isUnknown ? null : _location.countryCode,
       ),
       MapScreen(
         languageCode: _languageCode,
         location: _location,
         calligraphyColor: palette.calligraphyColor,
+        hijriOffsetDays: _hijriOffsetDays,
       ),
       SettingsScreen(
         languageCode: _languageCode,
@@ -466,6 +492,8 @@ class _AlQamarAppState extends State<AlQamarApp>
         onFontSizeChanged: _changeFontSize,
         calendarType: _calendarType,
         onCalendarTypeChanged: _changeCalendarType,
+        hijriOffsetDays: _hijriOffsetDays,
+        onHijriOffsetChanged: _changeHijriOffset,
         onImportBackup: _importBackup,
         onExportBackup: _exportBackup,
         phaseAlerts: _reminderData.phaseAlerts,
@@ -473,7 +501,6 @@ class _AlQamarAppState extends State<AlQamarApp>
         reminders: _reminderData.reminders,
         onReminderCreated: _createReminder,
         onReminderDeleted: _deleteReminder,
-        onTestNotification: _testNotification,
         calligraphyColor: palette.calligraphyColor,
       ),
     ];

@@ -10,6 +10,17 @@
 // verified against the tabular anchors 1 Muharram 1447 = 26 Jun 2025,
 // 1 Muharram 1448 = 16 Jun 2026 and 1 Rajab 1448 = 10 Dec 2026
 // (see test/hijri_calendar_test.dart).
+//
+// Ajuste do usuário ("Cálculo da Hégira", Allyson, 2026-12-13):
+// Configurações > Calendário tem uma barra de -2 a 2 (padrão 0)
+// que desloca o calendário da Hégira inteiro. Sinal: positivo
+// AVANÇA a data Hijri mostrada (com +1, hoje aparece um dia Hijri
+// depois do tabular); negativo volta. Na prática,
+// gregorianToHijri(data, offsetDays: n) converte (data + n dias) e
+// hijriMonthStart(..., offsetDays: n) devolve o início tabular
+// menos n dias, então ida e volta continuam consistentes e os
+// comprimentos dos meses (29/30) não mudam — só a rotulagem Hijri
+// das datas gregorianas absolutas se desloca.
 
 /// A date in the Islamic (Hijri) calendar.
 class HijriDate {
@@ -82,11 +93,26 @@ DateTime _jdToGregorian(int jd) {
   return DateTime.utc(year, month, day);
 }
 
-/// Converts a Gregorian date to the tabular Hijri date.
-HijriDate gregorianToHijri(DateTime date) {
+/// Limites do ajuste "Cálculo da Hégira" (dias).
+const int kHijriOffsetMin = -2;
+const int kHijriOffsetMax = 2;
+const int kHijriOffsetDefault = 0;
+
+/// Limita um ajuste qualquer ao intervalo -2..2 da barra.
+int clampHijriOffset(int offsetDays) =>
+    offsetDays.clamp(kHijriOffsetMin, kHijriOffsetMax);
+
+/// Converts a Gregorian date to the tabular Hijri date, shifted by
+/// the user's "Cálculo da Hégira" adjustment: positive
+/// [offsetDays] advances the Hijri date shown (converts
+/// date + offsetDays), negative moves it back. 0 is the plain
+/// tabular calendar.
+HijriDate gregorianToHijri(DateTime date, {int offsetDays = 0}) {
+  final shifted = DateTime.utc(date.year, date.month, date.day)
+      .add(Duration(days: clampHijriOffset(offsetDays)));
   // The Kuwaiti algorithm counts from the Julian day number; the +1
   // aligns it with the tabular anchors (see the file header).
-  final jd = _gregorianToJd(date.year, date.month, date.day) + 1;
+  final jd = _gregorianToJd(shifted.year, shifted.month, shifted.day) + 1;
   var l = jd - 1948440 + 10632;
   final n = (l - 1) ~/ 10631;
   l = l - 10631 * n + 354;
@@ -102,11 +128,29 @@ HijriDate gregorianToHijri(DateTime date) {
   return HijriDate(day, month, year);
 }
 
-/// Gregorian date of the 1st day of a Hijri month (tabular).
-DateTime hijriMonthStart(int hijriYear, int hijriMonth) {
-  final jd = _hijriToJd(hijriYear, hijriMonth, 1);
-  return _jdToGregorian(jd);
+/// Gregorian date of a Hijri date (tabular), inverse of
+/// [gregorianToHijri] for the same [offsetDays]: with a positive
+/// adjustment the Hijri month starts that many Gregorian days
+/// earlier, so gregorianToHijri of the result gives the date back.
+DateTime hijriToGregorian(
+  int hijriYear,
+  int hijriMonth,
+  int hijriDay, {
+  int offsetDays = 0,
+}) {
+  final jd = _hijriToJd(hijriYear, hijriMonth, hijriDay);
+  return _jdToGregorian(jd)
+      .subtract(Duration(days: clampHijriOffset(offsetDays)));
 }
+
+/// Gregorian date of the 1st day of a Hijri month (tabular),
+/// shifted by the user's adjustment (see [hijriToGregorian]).
+DateTime hijriMonthStart(
+  int hijriYear,
+  int hijriMonth, {
+  int offsetDays = 0,
+}) =>
+    hijriToGregorian(hijriYear, hijriMonth, 1, offsetDays: offsetDays);
 
 int _hijriToJd(int year, int month, int day) {
   // Ceiling of 29.5 * (month - 1) without floating point.

@@ -13,6 +13,7 @@ import '../l10n/strings.dart';
 import '../models/calendar_type.dart';
 import '../models/location.dart';
 import '../models/reminder.dart';
+import '../services/hijri_calendar.dart';
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/location_picker.dart';
@@ -29,19 +30,25 @@ class SettingsScreen extends StatelessWidget {
   final ValueChanged<double> onFontSizeChanged;
   final String calendarType;
   final ValueChanged<String> onCalendarTypeChanged;
+
+  /// Ajuste "Cálculo da Hégira" (Allyson, 2026-12-13): -2..2 dias,
+  /// padrão 0; positivo avança a data Hijri, negativo volta.
+  final int hijriOffsetDays;
+  final ValueChanged<int>? onHijriOffsetChanged;
   final VoidCallback onImportBackup;
   final VoidCallback onExportBackup;
 
   /// Alertas de fases da Lua escolhidos e lembretes do usuário
-  /// (seção "Lembrete", entre Interface e Localização; a ordem das
-  /// seções é Interface, Lembrete, Localização e Backup). Os callbacks
-  /// devolvem se a permissão de notificações foi concedida.
+  /// (seção "Lembrete"; a ordem das seções é Interface, Calendário,
+  /// Lembrete, Localização e Backup — Allyson, 2026-12-13). Os
+  /// callbacks devolvem se a permissão de notificações foi concedida.
   final Set<String> phaseAlerts;
-  final Future<bool> Function(Set<String>)? onPhaseAlertsChanged;
+  final Future<ReminderScheduleOutcome> Function(Set<String>)?
+      onPhaseAlertsChanged;
   final List<UserReminder> reminders;
-  final Future<bool> Function(UserReminder)? onReminderCreated;
+  final Future<ReminderScheduleOutcome> Function(UserReminder)?
+      onReminderCreated;
   final ValueChanged<UserReminder>? onReminderDeleted;
-  final Future<bool> Function()? onTestNotification;
   final Color? calligraphyColor;
 
   const SettingsScreen({
@@ -56,6 +63,8 @@ class SettingsScreen extends StatelessWidget {
     required this.onFontSizeChanged,
     required this.calendarType,
     required this.onCalendarTypeChanged,
+    this.hijriOffsetDays = kHijriOffsetDefault,
+    this.onHijriOffsetChanged,
     required this.onImportBackup,
     required this.onExportBackup,
     this.phaseAlerts = const {},
@@ -63,13 +72,19 @@ class SettingsScreen extends StatelessWidget {
     this.reminders = const [],
     this.onReminderCreated,
     this.onReminderDeleted,
-    this.onTestNotification,
     this.calligraphyColor,
   });
 
   String _t(String key) => t(key, languageCode);
 
+  /// Valor da barra do Cálculo da Hégira com sinal: -2, -1, 0, +1, +2.
+  String _hijriOffsetLabel() {
+    final value = clampHijriOffset(hijriOffsetDays);
+    return value > 0 ? '+$value' : '$value';
+  }
+
   String _locationLabel() {
+    if (location.isUnknown) return _t('unknownLocation');
     if (languageCode == 'pt') {
       var countryPt = location.countryName;
       for (final country in allCountries) {
@@ -141,7 +156,7 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         key: const Key('calendarTypeDialog'),
-        title: Text(_t('calendarType')),
+        title: Text(_t('type')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -213,11 +228,11 @@ class SettingsScreen extends StatelessWidget {
                           selected.remove(phaseKey);
                         }
                       });
-                      final granted = await onPhaseAlertsChanged
+                      final outcome = await onPhaseAlertsChanged
                               ?.call(Set<String>.of(selected)) ??
-                          true;
-                      if (!granted && value && context.mounted) {
-                        _showMessage(context, 'reminderScheduleFailed');
+                          ReminderScheduleOutcome.exact;
+                      if (value && context.mounted) {
+                        _showOutcomeMessage(context, outcome);
                       }
                     },
                   ),
@@ -244,12 +259,10 @@ class SettingsScreen extends StatelessWidget {
       builder: (context) => _CreateReminderDialog(languageCode: languageCode),
     );
     if (reminder == null || !context.mounted) return;
-    final granted = await onReminderCreated?.call(reminder) ?? true;
+    final outcome = await onReminderCreated?.call(reminder) ??
+        ReminderScheduleOutcome.exact;
     if (!context.mounted) return;
-    _showMessage(
-      context,
-      granted ? 'reminderCreated' : 'reminderScheduleFailed',
-    );
+    _showOutcomeMessage(context, outcome, created: true);
   }
 
   String _reminderDateTimeLabel(UserReminder reminder) =>
@@ -261,7 +274,7 @@ class SettingsScreen extends StatelessWidget {
     final occurrences = nextPhaseAlertOccurrences(
       phaseKey,
       from: DateTime.now(),
-      longitude: location.longitude,
+      longitude: calculationLongitude(location),
       count: 1,
     );
     if (occurrences.isEmpty) return '';
@@ -270,10 +283,26 @@ class SettingsScreen extends StatelessWidget {
         .format(occurrences.first.toLocal());
   }
 
-  Future<void> _testNotification(BuildContext context) async {
-    final shown = await onTestNotification?.call() ?? false;
-    if (!context.mounted) return;
-    if (!shown) _showMessage(context, 'reminderScheduleFailed');
+  /// Mensagem conforme o resultado do agendamento: exato não
+  /// mostra nada ao ativar fase (mostra "criado" no lembrete novo);
+  /// inexato avisa do possível atraso e do caminho para o horário
+  /// exato; notificações desligadas orientam ativar; só a falha de
+  /// verdade mostra a recusa.
+  void _showOutcomeMessage(
+    BuildContext context,
+    ReminderScheduleOutcome outcome, {
+    bool created = false,
+  }) {
+    switch (outcome) {
+      case ReminderScheduleOutcome.exact:
+        if (created) _showMessage(context, 'reminderCreated');
+      case ReminderScheduleOutcome.inexact:
+        _showMessage(context, 'reminderScheduledInexact');
+      case ReminderScheduleOutcome.notificationPermissionDenied:
+        _showMessage(context, 'reminderNotificationPermissionDenied');
+      case ReminderScheduleOutcome.failed:
+        _showMessage(context, 'reminderScheduleFailed');
+    }
   }
 
   @override
@@ -390,19 +419,22 @@ class SettingsScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  // Opção "Calendário" (Allyson, 2026-12-11): abaixo de Fonte,
-                  // mesmo formato das demais (cartão + ListTile), com ícone de
-                  // miniatura de calendário, título "Calendário" e subtítulo
-                  // "Tipo". Ao tocar, abre as opções Gregoriano, Hijrah e
-                  // Persa; a escolha muda as datas mostradas no Calendário
-                  // para o sistema escolhido e fica salva.
+                  const SizedBox(height: 32),
+                  // Divisor "Calendário" (Allyson, 2026-12-13): logo
+                  // depois de Interface e antes de Lembrete, no local
+                  // marcado de azul no print. O campo inteiro que
+                  // ficava em Interface (marcado de vermelho) veio
+                  // para cá, agora só com o título "Tipo", sem o texto
+                  // "Calendário" e sem subtítulo; o valor atual fica à
+                  // direita e ao tocar abre Gregoriano, Hijrah e Persa.
+                  _sectionDivider(context, 'calendar'),
+                  const SizedBox(height: 8),
                   Card(
                     child: ListTile(
                       key: const Key('calendarTypeTile'),
                       leading:
                           const Icon(Icons.calendar_month_outlined, size: 19),
-                      title: Text(_t('calendarType')),
-                      subtitle: Text(_t('type')),
+                      title: Text(_t('type')),
                       trailing: Text(
                         _t(calendarTypeLabelKey(calendarType)),
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -412,9 +444,64 @@ class SettingsScreen extends StatelessWidget {
                       onTap: () => _pickCalendarType(context),
                     ),
                   ),
+                  // Opção "Cálculo da Hégira" (Allyson, 2026-12-13),
+                  // abaixo de Tipo, mesmo formato da Fonte (cartão +
+                  // ListTile + barra deslizante): subtítulo "Diminua ou
+                  // aumente os dias" e barra com as opções -2, -1, 0,
+                  // 1, 2 nessa ordem, padrão 0. Cada passo aumenta ou
+                  // diminui os dias do calendário da Hégira: positivo
+                  // avança a data Hijri mostrada, negativo volta.
+                  Card(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ListTile(
+                          key: const Key('hijriCalculationTile'),
+                          leading:
+                              const Icon(Icons.calculate_outlined, size: 19),
+                          title: Text(_t('hijriCalculation')),
+                          subtitle: Text(_t('hijriCalculationSubtitle')),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Slider(
+                                  key: const Key('hijriOffsetSlider'),
+                                  value: clampHijriOffset(hijriOffsetDays)
+                                      .toDouble(),
+                                  min: kHijriOffsetMin.toDouble(),
+                                  max: kHijriOffsetMax.toDouble(),
+                                  divisions: kHijriOffsetMax - kHijriOffsetMin,
+                                  label: _hijriOffsetLabel(),
+                                  onChanged: (value) =>
+                                      onHijriOffsetChanged?.call(
+                                    clampHijriOffset(value.round()),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                width: 28,
+                                child: Text(
+                                  _hijriOffsetLabel(),
+                                  textAlign: TextAlign.end,
+                                  style: TextStyle(
+                                    fontFamily: 'serif',
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.colorScheme.tertiary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 32),
-                  // Divisor "Lembrete" (Allyson, 2026-12-11): entre Interface
-                  // e Backup. "Alerta de fases da Lua" deixa o usuário
+                  // Divisor "Lembrete" (Allyson, 2026-12-11): depois de
+                  // Calendário. "Alerta de fases da Lua" deixa o usuário
                   // escolher as principais fases (até o Urjoon Al-Qadeem)
                   // para receber notificação; "Criar meu lembrete" deixa
                   // escolher data e hora e escrever o que quiser, pedindo
@@ -454,18 +541,6 @@ class SettingsScreen extends StatelessWidget {
                       trailing: Icon(Icons.keyboard_arrow_down,
                           size: 18, color: theme.colorScheme.primary),
                       onTap: () => _createReminder(context),
-                    ),
-                  ),
-                  Card(
-                    child: ListTile(
-                      key: const Key('testNotificationTile'),
-                      leading: const Icon(Icons.notifications_outlined,
-                          size: 19),
-                      title: Text(_t('testNotification')),
-                      subtitle: Text(_t('testNotificationSubtitle')),
-                      trailing: Icon(Icons.keyboard_arrow_down,
-                          size: 18, color: theme.colorScheme.primary),
-                      onTap: () => _testNotification(context),
                     ),
                   ),
                   for (final reminder in [

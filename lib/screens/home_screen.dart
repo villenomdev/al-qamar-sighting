@@ -46,6 +46,10 @@ class HomeScreen extends StatefulWidget {
   /// Gregoriano, Hijrah ou Persa.
   final String calendarType;
 
+  /// Ajuste "Cálculo da Hégira" (-2..2 dias, padrão 0): desloca a
+  /// data Hijri do topo e as datas das fases no modo Hijrah.
+  final int hijriOffsetDays;
+
   const HomeScreen({
     super.key,
     required this.languageCode,
@@ -54,6 +58,7 @@ class HomeScreen extends StatefulWidget {
     required this.onLocationChanged,
     this.calligraphyColor,
     this.calendarType = calendarGregorian,
+    this.hijriOffsetDays = kHijriOffsetDefault,
   });
 
   @override
@@ -64,6 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String _t(String key) => t(key, widget.languageCode);
 
   String _locationLabel() {
+    if (widget.location.isUnknown) return _t('unknownLocation');
     if (widget.languageCode == 'pt') {
       final country = _countryPt(widget.location.countryCode);
       return widget.location.labelPt(country);
@@ -133,15 +139,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final events = upcomingLunarEvents(
       nowUtc,
-      longitude: location.longitude,
-      countryCode: location.countryCode,
+      longitude: calculationLongitude(location),
+      countryCode: location.isUnknown ? null : location.countryCode,
     );
-    final riseSet = MoonCalculator.moonRiseSetUtc(
-      localDate,
-      location.latitude,
-      location.longitude,
-    );
-    final hijri = gregorianToHijri(localDate);
+    final riseSet = location.isUnknown
+        ? (riseUtc: null, setUtc: null)
+        : MoonCalculator.moonRiseSetUtc(
+            localDate,
+            location.latitude,
+            location.longitude,
+          );
+    final hijri =
+        gregorianToHijri(localDate, offsetDays: widget.hijriOffsetDays);
     final timeFormat = DateFormat.Hm(widget.languageCode);
     final eventDateFormat = DateFormat.MMMd(widget.languageCode);
 
@@ -152,7 +161,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     (int, int, int) convertedDate(DateTime local) {
       if (widget.calendarType == calendarHijri) {
-        final h = gregorianToHijri(local);
+        final h = gregorianToHijri(local, offsetDays: widget.hijriOffsetDays);
         return (h.day, h.month, h.year);
       }
       final p = gregorianToPersian(local);
@@ -266,6 +275,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ],
                     ),
+                    if (location.isUnknown) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        _t('setLocationHint'),
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(fontSize: 12.24, color: dim),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     // Lua 216px ao centro, nascer à esquerda e pôr à
                     // direita (grade 1fr auto 1fr da web).
@@ -303,8 +321,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(
                       _phaseName(moonPhaseNameKey(
                         nowUtc,
-                        longitude: location.longitude,
-                        countryCode: location.countryCode,
+                        longitude: calculationLongitude(location),
+                        countryCode:
+                            location.isUnknown ? null : location.countryCode,
                       )),
                       style: theme.textTheme.displaySmall?.copyWith(
                         fontSize: 30.6,

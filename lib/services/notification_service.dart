@@ -3,16 +3,21 @@
 //
 // A permissão de notificações é pedida no momento em que o usuário
 // cria um lembrete ou ativa um alerta de fase (nunca na abertura do
-// app). Os alarmes são exatos: o manifesto declara USE_EXACT_ALARM
-// (concedida automaticamente, pois lembretes são função central do
-// app). Antes era SCHEDULE_EXACT_ALARM, que o Android 14+ nega por
-// padrão: o agendamento caía para alarmes inexatos e o gerenciamento
-// de bateria podia adiá-los indefinidamente — os lembretes "não
-// funcionavam" no aparelho (Allyson, 2026-12-12). Se mesmo assim o
-// alarme exato estiver indisponível (permissão revogada nas
-// configurações), o agendamento cai para o modo inexato em vez de
-// falhar, e a falha de agendamento é reportada à interface em vez
-// de engolida em silêncio.
+// app). O manifesto declara USE_EXACT_ALARM (concedida
+// automaticamente, pois lembretes são função central do app) e
+// também SCHEDULE_EXACT_ALARM, para que a página "Alarmes e
+// lembretes" das configurações do Android exista e o usuário possa
+// conceder o alarme exato manualmente se o sistema/OEM negar o
+// automático — na v1.0.2 instalada os lembretes continuaram
+// recusados no aparelho dele (Allyson, 2026-12-13), com o banner
+// genérico de recusa. Por isso o resultado do agendamento agora é
+// detalhado (ReminderScheduleOutcome): exato, inexato (fallback
+// que ainda toca, com possível atraso de minutos, sem banner de
+// recusa), notificações desligadas (agendado, mas não aparece até
+// ativar nas configurações) ou falha de verdade. Cada etapa
+// (permissão de notificação, permissão de alarme exato, cancelar,
+// agendar) tem seu próprio tratamento: uma falha numa etapa não
+// derruba as outras nem vira "recusado" genérico.
 //
 // Os instantes são agendados em UTC: a data/hora escolhida pelo
 // usuário (hora local do aparelho) e as datas das fases (instantes
@@ -38,7 +43,65 @@ const int kPhaseAlertCycles = 6;
 
 const int _phaseNotificationBaseId = 10000;
 const int _customNotificationBaseId = 20000;
-const int _testNotificationId = 30000;
+
+/// Resultado detalhado de um agendamento de lembrete/alerta.
+enum ReminderScheduleOutcome {
+  /// Agendado com alarme exato: toca no horário certo.
+  exact,
+
+  /// Alarme exato negado: agendado no modo inexato, ainda toca,
+  /// mas o Android pode atrasar alguns minutos. Não é recusa.
+  inexact,
+
+  /// Agendado, mas as notificações do app estão desligadas: só
+  /// aparece depois de ativar nas configurações do Android.
+  notificationPermissionDenied,
+
+  /// O sistema recusou o agendamento de verdade.
+  failed,
+}
+
+/// Estado das permissões depois de pedir ao usuário.
+class ReminderPermissionState {
+  final bool notificationsGranted;
+  final bool exactAlarmsGranted;
+
+  const ReminderPermissionState({
+    required this.notificationsGranted,
+    required this.exactAlarmsGranted,
+  });
+
+  static const denied = ReminderPermissionState(
+    notificationsGranted: false,
+    exactAlarmsGranted: false,
+  );
+}
+
+/// Modo de agendamento para o estado do alarme exato: exato só
+/// quando o sistema confirma; qualquer outra resposta (negado ou
+/// desconhecido) cai para o inexato, que sempre agenda.
+AndroidScheduleMode scheduleModeForExactPermission(bool? canExact) =>
+    canExact == true
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+
+/// Verdadeiro quando o erro do plugin é a recusa do alarme exato,
+/// caso em que reagendar no modo inexato resolve.
+bool shouldFallbackToInexact(String? errorCode) =>
+    errorCode == 'exact_alarms_not_permitted';
+
+/// Resultado final combinando permissão de notificação e o modo
+/// que o agendamento realmente usou.
+ReminderScheduleOutcome combineScheduleOutcome({
+  required bool notificationsGranted,
+  required ReminderScheduleOutcome scheduled,
+}) {
+  if (scheduled == ReminderScheduleOutcome.failed) return scheduled;
+  if (!notificationsGranted) {
+    return ReminderScheduleOutcome.notificationPermissionDenied;
+  }
+  return scheduled;
+}
 
 /// ID de notificação estável de um lembrete do usuário, derivado do
 /// id com FNV-1a. String.hashCode não é garantido estável entre
@@ -84,32 +147,27 @@ List<DateTime> nextPhaseAlertOccurrences(
 /// Agenda as notificações dos lembretes. A interface existe para os
 /// testes poderem usar um agendador falso, sem plugin nativo.
 abstract class ReminderNotificationScheduler {
-  /// Pede a permissão de notificações ao usuário (e, no Android, a
-  /// de alarmes exatos). Devolve se as notificações foram permitidas.
-  Future<bool> requestPermission();
+  /// Pede a permissão de notificações ao usuário (e, no Android,
+  /// se o alarme exato estiver negado, abre a página "Alarmes e
+  /// lembretes" para ele conceder). Só é chamado quando o usuário
+  /// ativa um alerta ou salva um lembrete, nunca na abertura.
+  Future<ReminderPermissionState> requestPermission();
 
   /// Reagenda os alertas das fases escolhidas (cancela os anteriores).
-  /// Devolve false se o sistema recusou o agendamento.
-  Future<bool> schedulePhaseAlerts({
+  Future<ReminderScheduleOutcome> schedulePhaseAlerts({
     required Set<String> phaseAlerts,
     required String languageCode,
     required AppLocation location,
   });
 
-  /// Agenda (ou reagenda) um lembrete do usuário. Devolve false se
-  /// o sistema recusou o agendamento.
-  Future<bool> scheduleReminder(
+  /// Agenda (ou reagenda) um lembrete do usuário.
+  Future<ReminderScheduleOutcome> scheduleReminder(
     UserReminder reminder, {
     required String languageCode,
   });
 
   /// Cancela a notificação de um lembrete do usuário.
   Future<void> cancelReminder(UserReminder reminder);
-
-  /// Mostra uma notificação imediata de teste, para o usuário
-  /// confirmar que as notificações chegam. Pede a permissão antes,
-  /// como na criação de um lembrete. Devolve se foi mostrada.
-  Future<bool> showTestNotification({required String languageCode});
 
   /// Cancela tudo e reagenda alertas e lembretes (usado ao abrir o
   /// app, ao voltar para ele e ao importar um backup).
@@ -145,50 +203,108 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
     );
     await _plugin.initialize(settings);
     _initialized = true;
+    // Canal criado explicitamente (importância alta), para ele
+    // existir nas configurações do Android mesmo antes do primeiro
+    // lembrete tocar. Falha aqui não impede agendar.
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        final android = _plugin.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+        await android?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            'al_qamar_reminders',
+            'Al-Qamar Sighting',
+            importance: Importance.high,
+          ),
+        );
+      } on MissingPluginException {
+        // Sem plugin nativo: nada a criar.
+      } on PlatformException {
+        // O canal é criado pelo plugin ao agendar/mostrar.
+      }
+    }
   }
 
   @override
-  Future<bool> requestPermission() async {
+  Future<ReminderPermissionState> requestPermission() async {
     try {
       await _ensureInitialized();
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        final android = _plugin.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
-        final granted = await android?.requestNotificationsPermission();
-        if (granted == true) {
-          final canExact = await android?.canScheduleExactNotifications();
-          if (canExact == false) {
-            await android?.requestExactAlarmsPermission();
-          }
-        }
-        return granted ?? false;
-      }
-      if (defaultTargetPlatform == TargetPlatform.iOS) {
-        final ios = _plugin.resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin>();
-        return await ios?.requestPermissions(
-              alert: true,
-              badge: true,
-              sound: true,
-            ) ??
-            false;
-      }
-      if (defaultTargetPlatform == TargetPlatform.macOS) {
-        final macos = _plugin.resolvePlatformSpecificImplementation<
-            MacOSFlutterLocalNotificationsPlugin>();
-        return await macos?.requestPermissions(
-              alert: true,
-              badge: true,
-              sound: true,
-            ) ??
-            false;
-      }
-      return false;
     } on MissingPluginException {
-      return false;
-    } on PlatformException {
-      return false;
+      return ReminderPermissionState.denied;
+    } on PlatformException catch (e) {
+      debugPrint('notification initialize failed: $e');
+      return ReminderPermissionState.denied;
     }
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      if (android == null) return ReminderPermissionState.denied;
+      var notificationsGranted = false;
+      try {
+        // Já ativadas: não mostra o diálogo de novo. Desligadas ou
+        // nunca pedidas: pede; se o usuário já negou de forma
+        // permanente, o sistema devolve false sem mostrar diálogo
+        // e a interface orienta o caminho nas configurações.
+        notificationsGranted = await android.areNotificationsEnabled() ?? false;
+        if (!notificationsGranted) {
+          notificationsGranted =
+              await android.requestNotificationsPermission() ?? false;
+        }
+      } on MissingPluginException {
+        return ReminderPermissionState.denied;
+      } on PlatformException catch (e) {
+        debugPrint('requestNotificationsPermission failed: $e');
+      }
+      var exactGranted = false;
+      try {
+        exactGranted = await android.canScheduleExactNotifications() ?? false;
+        if (!exactGranted && notificationsGranted) {
+          // Abre Configurações > Apps > Al-Qamar Sighting >
+          // Alarmes e lembretes para o usuário conceder. Falha
+          // aqui não invalida a permissão de notificação: o
+          // agendamento cai para o modo inexato.
+          exactGranted = await android.requestExactAlarmsPermission() ?? false;
+        }
+      } on MissingPluginException {
+        exactGranted = false;
+      } on PlatformException catch (e) {
+        debugPrint('requestExactAlarmsPermission failed: $e');
+        exactGranted = false;
+      }
+      return ReminderPermissionState(
+        notificationsGranted: notificationsGranted,
+        exactAlarmsGranted: exactGranted,
+      );
+    }
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      final ios = _plugin.resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin>();
+      final granted = await ios?.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
+          false;
+      return ReminderPermissionState(
+        notificationsGranted: granted,
+        exactAlarmsGranted: granted,
+      );
+    }
+    if (defaultTargetPlatform == TargetPlatform.macOS) {
+      final macos = _plugin.resolvePlatformSpecificImplementation<
+          MacOSFlutterLocalNotificationsPlugin>();
+      final granted = await macos?.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
+          false;
+      return ReminderPermissionState(
+        notificationsGranted: granted,
+        exactAlarmsGranted: granted,
+      );
+    }
+    return ReminderPermissionState.denied;
   }
 
   NotificationDetails _details(String languageCode) {
@@ -213,9 +329,7 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
       final canExact = await android?.canScheduleExactNotifications();
-      return canExact == true
-          ? AndroidScheduleMode.exactAllowWhileIdle
-          : AndroidScheduleMode.inexactAllowWhileIdle;
+      return scheduleModeForExactPermission(canExact);
     } on MissingPluginException {
       return AndroidScheduleMode.inexactAllowWhileIdle;
     } on PlatformException {
@@ -223,15 +337,19 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
     }
   }
 
-  Future<bool> _zonedSchedule({
+  Future<ReminderScheduleOutcome> _zonedSchedule({
     required int id,
     required String title,
     required String body,
     required DateTime dateTime,
     required String languageCode,
   }) async {
-    if (!dateTime.isAfter(DateTime.now())) return true;
+    // Instante já passado: nada a agendar, não é falha.
+    if (!dateTime.isAfter(DateTime.now())) {
+      return ReminderScheduleOutcome.exact;
+    }
     final scheduled = tz.TZDateTime.from(dateTime.toUtc(), tz.UTC);
+    final mode = await _scheduleMode();
     try {
       await _plugin.zonedSchedule(
         id,
@@ -241,24 +359,48 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
         _details(languageCode),
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
-        androidScheduleMode: await _scheduleMode(),
+        androidScheduleMode: mode,
       );
-      return true;
+      return mode == AndroidScheduleMode.exactAllowWhileIdle
+          ? ReminderScheduleOutcome.exact
+          : ReminderScheduleOutcome.inexact;
     } on PlatformException catch (e) {
-      // Sem permissão de alarme exato o modo exato é recusado:
-      // reagenda no modo inexato em vez de perder o lembrete.
-      if (e.code != 'exact_alarms_not_permitted') rethrow;
-      await _plugin.zonedSchedule(
-        id,
-        title,
-        body,
-        scheduled,
-        _details(languageCode),
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      );
-      return true;
+      if (!shouldFallbackToInexact(e.code)) {
+        debugPrint('zonedSchedule failed: $e');
+        return ReminderScheduleOutcome.failed;
+      }
+      // Alarme exato recusado apesar da checagem: reagenda no modo
+      // inexato em vez de perder o lembrete.
+      try {
+        await _plugin.zonedSchedule(
+          id,
+          title,
+          body,
+          scheduled,
+          _details(languageCode),
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+        return ReminderScheduleOutcome.inexact;
+      } on PlatformException catch (e2) {
+        debugPrint('zonedSchedule inexact fallback failed: $e2');
+        return ReminderScheduleOutcome.failed;
+      }
+    } on MissingPluginException {
+      return ReminderScheduleOutcome.failed;
+    }
+  }
+
+  /// Cancelar nunca pode bloquear o agendamento: se um cancelamento
+  /// falhar, o agendamento novo com o mesmo ID substitui o antigo.
+  Future<void> _cancelQuietly(int id) async {
+    try {
+      await _plugin.cancel(id);
+    } on MissingPluginException {
+      // Sem plugin nativo: nada a cancelar.
+    } on PlatformException catch (e) {
+      debugPrint('cancel $id failed: $e');
     }
   }
 
@@ -271,96 +413,75 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
       customReminderNotificationId(reminder.id);
 
   @override
-  Future<bool> schedulePhaseAlerts({
+  Future<ReminderScheduleOutcome> schedulePhaseAlerts({
     required Set<String> phaseAlerts,
     required String languageCode,
     required AppLocation location,
   }) async {
     try {
       await _ensureInitialized();
-      for (final phaseKey in allMoonPhaseAlertKeys) {
-        for (var cycle = 0; cycle < kPhaseAlertCycles; cycle++) {
-          await _plugin.cancel(_phaseNotificationId(phaseKey, cycle));
-        }
-      }
-      var ok = true;
-      final now = DateTime.now();
-      for (final phaseKey in phaseAlerts) {
-        if (!isValidMoonPhaseAlertKey(phaseKey)) continue;
-        final occurrences = nextPhaseAlertOccurrences(
-          phaseKey,
-          from: now,
-          longitude: location.longitude,
-        );
-        for (var cycle = 0; cycle < occurrences.length; cycle++) {
-          ok = await _zonedSchedule(
-            id: _phaseNotificationId(phaseKey, cycle),
-            title: t(phaseKey, languageCode),
-            body: t('phaseAlertBody', languageCode),
-            dateTime: occurrences[cycle],
-            languageCode: languageCode,
-          ) &&
-              ok;
-        }
-      }
-      return ok;
     } on MissingPluginException {
-      // Sem plugin nativo (testes, desktop): nada a agendar.
-      return false;
+      return ReminderScheduleOutcome.failed;
     } on PlatformException catch (e) {
-      // Falha do sistema de notificações não deve derrubar o app;
-      // os lembretes continuam salvos e são reagendados depois.
-      // Mas ela é registrada e reportada, não engolida em silêncio.
-      debugPrint('schedulePhaseAlerts failed: $e');
-      return false;
+      debugPrint('notification initialize failed: $e');
+      return ReminderScheduleOutcome.failed;
     }
+    for (final phaseKey in allMoonPhaseAlertKeys) {
+      for (var cycle = 0; cycle < kPhaseAlertCycles; cycle++) {
+        await _cancelQuietly(_phaseNotificationId(phaseKey, cycle));
+      }
+    }
+    var outcome = ReminderScheduleOutcome.exact;
+    final now = DateTime.now();
+    for (final phaseKey in phaseAlerts) {
+      if (!isValidMoonPhaseAlertKey(phaseKey)) continue;
+      final occurrences = nextPhaseAlertOccurrences(
+        phaseKey,
+        from: now,
+        longitude: calculationLongitude(location),
+      );
+      for (var cycle = 0; cycle < occurrences.length; cycle++) {
+        final result = await _zonedSchedule(
+          id: _phaseNotificationId(phaseKey, cycle),
+          title: t(phaseKey, languageCode),
+          body: t('phaseAlertBody', languageCode),
+          dateTime: occurrences[cycle],
+          languageCode: languageCode,
+        );
+        // Pior resultado vence: falha > inexato > exato. Uma
+        // ocorrência que falha não impede as outras de agendar.
+        if (result == ReminderScheduleOutcome.failed) {
+          outcome = ReminderScheduleOutcome.failed;
+        } else if (result == ReminderScheduleOutcome.inexact &&
+            outcome == ReminderScheduleOutcome.exact) {
+          outcome = ReminderScheduleOutcome.inexact;
+        }
+      }
+    }
+    return outcome;
   }
 
   @override
-  Future<bool> scheduleReminder(
+  Future<ReminderScheduleOutcome> scheduleReminder(
     UserReminder reminder, {
     required String languageCode,
   }) async {
     try {
       await _ensureInitialized();
-      await _plugin.cancel(_customNotificationId(reminder));
-      return await _zonedSchedule(
-        id: _customNotificationId(reminder),
-        title: t('reminder', languageCode),
-        body: reminder.text,
-        dateTime: reminder.dateTime,
-        languageCode: languageCode,
-      );
     } on MissingPluginException {
-      // Sem plugin nativo (testes, desktop): nada a agendar.
-      return false;
+      return ReminderScheduleOutcome.failed;
     } on PlatformException catch (e) {
-      // Idem schedulePhaseAlerts: o lembrete continua salvo, mas a
-      // falha é registrada e reportada à interface.
-      debugPrint('scheduleReminder failed: $e');
-      return false;
+      debugPrint('notification initialize failed: $e');
+      return ReminderScheduleOutcome.failed;
     }
-  }
-
-  @override
-  Future<bool> showTestNotification({required String languageCode}) async {
-    try {
-      final granted = await requestPermission();
-      if (!granted) return false;
-      await _ensureInitialized();
-      await _plugin.show(
-        _testNotificationId,
-        t('reminder', languageCode),
-        t('testNotificationBody', languageCode),
-        _details(languageCode),
-      );
-      return true;
-    } on MissingPluginException {
-      return false;
-    } on PlatformException catch (e) {
-      debugPrint('showTestNotification failed: $e');
-      return false;
-    }
+    await _cancelQuietly(_customNotificationId(reminder));
+    return _zonedSchedule(
+      id: _customNotificationId(reminder),
+      title: t('reminder', languageCode),
+      body: reminder.text,
+      dateTime: reminder.dateTime,
+      languageCode: languageCode,
+    );
   }
 
   @override
@@ -383,11 +504,20 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
   }) async {
     try {
       await _ensureInitialized();
+    } on MissingPluginException {
+      return;
+    } on PlatformException catch (e) {
+      debugPrint('notification initialize failed: $e');
+      return;
+    }
+    try {
       await _plugin.cancelAll();
     } on MissingPluginException {
       return;
-    } on PlatformException {
-      return;
+    } on PlatformException catch (e) {
+      // Cancelar tudo falhou: reagenda mesmo assim, os IDs estáveis
+      // fazem cada agendamento substituir o anterior.
+      debugPrint('cancelAll failed: $e');
     }
     await schedulePhaseAlerts(
       phaseAlerts: data.phaseAlerts,
