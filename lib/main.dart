@@ -312,6 +312,7 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
       languageCode: _languageCode,
       location: _location,
     );
+    if (mounted) setState(() {});
     return combineScheduleOutcome(
       notificationsGranted: permission.notificationsGranted,
       scheduled: scheduled,
@@ -332,6 +333,7 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
       reminder,
       languageCode: _languageCode,
     );
+    if (mounted) setState(() {});
     return combineScheduleOutcome(
       notificationsGranted: permission.notificationsGranted,
       scheduled: scheduled,
@@ -540,6 +542,8 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
         reminders: _reminderData.reminders,
         onReminderCreated: _createReminder,
         onReminderDeleted: _deleteReminder,
+        lastScheduleErrorOf: () =>
+            _notificationScheduler.lastError?.diagnostic,
         calligraphyColor: palette.calligraphyColor,
       ),
     ];

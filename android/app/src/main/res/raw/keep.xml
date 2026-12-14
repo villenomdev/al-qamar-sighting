@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_notification is referenced only by name from Dart
+     (AndroidInitializationSettings('@drawable/ic_notification')),
+     so the resource shrinker cannot see the reference and could
+     strip it from release builds, making plugin initialize fail
+     with invalid_icon and every reminder refused. Keep it. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification" />

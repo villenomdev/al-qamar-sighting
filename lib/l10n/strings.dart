@@ -3741,6 +3741,23 @@ const Map<String, Map<String, String>> appStrings = {
     'ru':
         'Напоминание сохранено, но система отклонила расписание; проверьте разрешения приложения на уведомления и будильники',
   },
+  'reminderLastError': {
+    'pt': 'Último erro de agendamento',
+    'es': 'Último error de programación',
+    'it': 'Ultimo errore di programmazione',
+    'en': 'Last scheduling error',
+    'fr': 'Dernière erreur de programmation',
+    'de': 'Letzter Planungsfehler',
+    'ar': 'آخر خطأ في الجدولة',
+    'fa': 'آخرین خطای زمان‌بندی',
+    'ur': 'آخری شیڈولنگ خرابی',
+    'hi': 'अंतिम शेड्यूलिंग त्रुटि',
+    'bn': 'সর্বশেষ সময়সূচি ত্রুটি',
+    'ps': 'وروستۍ مهالوېش تېروتنه',
+    'id': 'Kesalahan penjadwalan terakhir',
+    'tr': 'Son zamanlama hatası',
+    'ru': 'Последняя ошибка планирования',
+  },
   'phaseAlertBody': {
     'pt': 'A fase da Lua escolhida chegou',
     'es': 'La fase de la Luna elegida ha llegado',

@@ -36,6 +36,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../l10n/strings.dart';
 import '../models/location.dart';
 import '../models/reminder.dart';
@@ -79,6 +81,61 @@ class ReminderPermissionState {
   static const denied = ReminderPermissionState(
     notificationsGranted: false,
     exactAlarmsGranted: false,
+  );
+}
+
+/// Último erro real de agendamento, para diagnóstico na tela
+/// (Allyson, 2026-12-13: o banner genérico de recusa continuou na
+/// v1.0.4 e não dizia a causa). Guarda etapa, código e mensagem da
+/// exceção da plataforma, sem tradução: é o que aparece na seção
+/// Lembrete e junto do banner, para o próximo print mostrar a
+/// causa de verdade (ex.: invalid_icon, exact_alarms_not_permitted).
+class ReminderScheduleError {
+  final String stage;
+  final String code;
+  final String? message;
+
+  const ReminderScheduleError({
+    required this.stage,
+    required this.code,
+    this.message,
+  });
+
+  /// Texto de diagnóstico mostrado ao usuário, ex.:
+  /// "initialize: invalid_icon — The resource ... could not be found".
+  String get diagnostic {
+    final detail = message?.trim();
+    return detail == null || detail.isEmpty
+        ? '$stage: $code'
+        : '$stage: $code — $detail';
+  }
+
+  @override
+  String toString() => diagnostic;
+}
+
+/// Converte qualquer erro de agendamento no registro de diagnóstico.
+/// PlatformException guarda o código do plugin; MissingPluginException
+/// vira "missing_plugin"; qualquer outro erro guarda o tipo.
+ReminderScheduleError scheduleErrorFrom(String stage, Object error) {
+  if (error is PlatformException) {
+    return ReminderScheduleError(
+      stage: stage,
+      code: error.code,
+      message: error.message,
+    );
+  }
+  if (error is MissingPluginException) {
+    return ReminderScheduleError(
+      stage: stage,
+      code: 'missing_plugin',
+      message: error.message,
+    );
+  }
+  return ReminderScheduleError(
+    stage: stage,
+    code: error.runtimeType.toString(),
+    message: error.toString(),
   );
 }
 
@@ -163,6 +220,10 @@ List<DateTime> nextPhaseAlertOccurrences(
 /// Agenda as notificações dos lembretes. A interface existe para os
 /// testes poderem usar um agendador falso, sem plugin nativo.
 abstract class ReminderNotificationScheduler {
+  /// Último erro real de agendamento, ou null se o último
+  /// agendamento deu certo. Mostrado na seção Lembrete.
+  ReminderScheduleError? get lastError;
+
   /// As notificações do app já estão ativadas? Usado para mostrar
   /// a explicação do app só antes do primeiro pedido de permissão.
   Future<bool> notificationsEnabled();
@@ -201,28 +262,101 @@ abstract class ReminderNotificationScheduler {
 class LocalNotificationScheduler implements ReminderNotificationScheduler {
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
+  ReminderScheduleError? _lastError;
+  bool _lastErrorLoaded = false;
+
+  static const _lastErrorPrefsKey = 'reminderLastScheduleError';
+
+  @override
+  ReminderScheduleError? get lastError => _lastError;
+
+  void _recordError(String stage, Object error) {
+    _lastError = scheduleErrorFrom(stage, error);
+    debugPrint('reminder schedule error: ${_lastError!.diagnostic}');
+    _persistLastError();
+  }
+
+  void _clearError() {
+    if (_lastError == null) return;
+    _lastError = null;
+    _persistLastError();
+  }
+
+  Future<void> _persistLastError() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final error = _lastError;
+      if (error == null) {
+        await prefs.remove(_lastErrorPrefsKey);
+      } else {
+        await prefs.setString(_lastErrorPrefsKey, error.diagnostic);
+      }
+    } catch (_) {
+      // Diagnóstico é melhor-esforço: nunca derruba o agendamento.
+    }
+  }
+
+  Future<void> _loadLastError() async {
+    if (_lastErrorLoaded) return;
+    _lastErrorLoaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_lastErrorPrefsKey);
+      if (saved != null && saved.isNotEmpty && _lastError == null) {
+        _lastError = ReminderScheduleError(
+          stage: 'saved',
+          code: saved,
+        );
+      }
+    } catch (_) {
+      // Sem persistência: segue só com o erro da sessão.
+    }
+  }
 
   LocalNotificationScheduler({FlutterLocalNotificationsPlugin? plugin})
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
-  Future<void> _ensureInitialized() async {
-    if (_initialized) return;
-    tz_data.initializeTimeZones();
-    const settings = InitializationSettings(
-      android: AndroidInitializationSettings('@drawable/ic_notification'),
-      iOS: DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      ),
-      macOS: DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      ),
-    );
-    await _plugin.initialize(settings);
-    _initialized = true;
+  /// Inicializa o plugin uma vez. Nunca lança: devolve false e
+  /// registra o erro real. Se o ícone dedicado não for encontrado
+  /// no APK (invalid_icon, ex.: recurso removido na compilação),
+  /// tenta de novo com o ícone do app, que sempre existe: sem
+  /// isso, toda inicialização falhava e todo lembrete virava o
+  /// banner genérico de recusa.
+  Future<bool> _ensureInitialized() async {
+    await _loadLastError();
+    if (_initialized) return true;
+    try {
+      tz_data.initializeTimeZones();
+    } catch (e) {
+      _recordError('timezone', e);
+      return false;
+    }
+    for (final icon in const ['@drawable/ic_notification', '@mipmap/ic_launcher']) {
+      try {
+        final settings = InitializationSettings(
+          android: AndroidInitializationSettings(icon),
+          iOS: const DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestBadgePermission: false,
+            requestSoundPermission: false,
+          ),
+          macOS: const DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestBadgePermission: false,
+            requestSoundPermission: false,
+          ),
+        );
+        await _plugin.initialize(settings);
+        _initialized = true;
+        break;
+      } catch (e) {
+        _recordError('initialize($icon)', e);
+        // invalid_icon no ícone dedicado: tenta o ícone do app.
+        // Qualquer outro erro também tenta, custa nada.
+        continue;
+      }
+    }
+    if (!_initialized) return false;
     // Canal criado explicitamente (importância alta), para ele
     // existir nas configurações do Android mesmo antes do primeiro
     // lembrete tocar. Falha aqui não impede agendar.
@@ -237,23 +371,16 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
             importance: Importance.high,
           ),
         );
-      } on MissingPluginException {
-        // Sem plugin nativo: nada a criar.
-      } on PlatformException {
+      } catch (_) {
         // O canal é criado pelo plugin ao agendar/mostrar.
       }
     }
+    return true;
   }
 
   @override
   Future<bool> notificationsEnabled() async {
-    try {
-      await _ensureInitialized();
-    } on MissingPluginException {
-      return false;
-    } on PlatformException {
-      return false;
-    }
+    if (!await _ensureInitialized()) return false;
     try {
       if (defaultTargetPlatform == TargetPlatform.android) {
         final android = _plugin.resolvePlatformSpecificImplementation<
@@ -272,9 +399,8 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
         final permissions = await macos?.checkPermissions();
         return permissions?.isEnabled ?? false;
       }
-    } on MissingPluginException {
-      return false;
-    } on PlatformException {
+    } catch (e) {
+      _recordError('notificationsEnabled', e);
       return false;
     }
     return false;
@@ -282,12 +408,7 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
 
   @override
   Future<ReminderPermissionState> requestPermission() async {
-    try {
-      await _ensureInitialized();
-    } on MissingPluginException {
-      return ReminderPermissionState.denied;
-    } on PlatformException catch (e) {
-      debugPrint('notification initialize failed: $e');
+    if (!await _ensureInitialized()) {
       return ReminderPermissionState.denied;
     }
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -379,9 +500,8 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
       return await android?.canScheduleExactNotifications();
-    } on MissingPluginException {
-      return false;
-    } on PlatformException {
+    } catch (e) {
+      _recordError('canScheduleExactNotifications', e);
       return false;
     }
   }
@@ -414,13 +534,12 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
         return mode == AndroidScheduleMode.exactAllowWhileIdle
             ? ReminderScheduleOutcome.exact
             : ReminderScheduleOutcome.inexact;
-      } on PlatformException catch (e) {
+      } catch (e) {
         // Qualquer recusa de um modo (alarme exato negado, cota do
-        // allowWhileIdle no OEM etc.) tenta o próximo modo, mais
-        // simples, em vez de perder o lembrete.
-        debugPrint('zonedSchedule $mode failed: $e');
-      } on MissingPluginException {
-        return ReminderScheduleOutcome.failed;
+        // allowWhileIdle no OEM, ícone inválido etc.) tenta o
+        // próximo modo, mais simples, em vez de perder o lembrete.
+        // O erro real fica registrado para diagnóstico na tela.
+        _recordError('zonedSchedule($mode)', e);
       }
     }
     return ReminderScheduleOutcome.failed;
@@ -431,9 +550,7 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
   Future<void> _cancelQuietly(int id) async {
     try {
       await _plugin.cancel(id);
-    } on MissingPluginException {
-      // Sem plugin nativo: nada a cancelar.
-    } on PlatformException catch (e) {
+    } catch (e) {
       debugPrint('cancel $id failed: $e');
     }
   }
@@ -452,12 +569,7 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
     required String languageCode,
     required AppLocation location,
   }) async {
-    try {
-      await _ensureInitialized();
-    } on MissingPluginException {
-      return ReminderScheduleOutcome.failed;
-    } on PlatformException catch (e) {
-      debugPrint('notification initialize failed: $e');
+    if (!await _ensureInitialized()) {
       return ReminderScheduleOutcome.failed;
     }
     for (final phaseKey in allMoonPhaseAlertKeys) {
@@ -492,6 +604,7 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
         }
       }
     }
+    if (outcome != ReminderScheduleOutcome.failed) _clearError();
     return outcome;
   }
 
@@ -500,32 +613,27 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
     UserReminder reminder, {
     required String languageCode,
   }) async {
-    try {
-      await _ensureInitialized();
-    } on MissingPluginException {
-      return ReminderScheduleOutcome.failed;
-    } on PlatformException catch (e) {
-      debugPrint('notification initialize failed: $e');
+    if (!await _ensureInitialized()) {
       return ReminderScheduleOutcome.failed;
     }
     await _cancelQuietly(_customNotificationId(reminder));
-    return _zonedSchedule(
+    final outcome = await _zonedSchedule(
       id: _customNotificationId(reminder),
       title: t('reminder', languageCode),
       body: reminder.text,
       dateTime: reminder.dateTime,
       languageCode: languageCode,
     );
+    if (outcome != ReminderScheduleOutcome.failed) _clearError();
+    return outcome;
   }
 
   @override
   Future<void> cancelReminder(UserReminder reminder) async {
     try {
-      await _ensureInitialized();
+      if (!await _ensureInitialized()) return;
       await _plugin.cancel(_customNotificationId(reminder));
-    } on MissingPluginException {
-      // Sem plugin nativo: nada a cancelar.
-    } on PlatformException catch (e) {
+    } catch (e) {
       debugPrint('cancelReminder failed: $e');
     }
   }
@@ -536,19 +644,10 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
     required String languageCode,
     required AppLocation location,
   }) async {
-    try {
-      await _ensureInitialized();
-    } on MissingPluginException {
-      return;
-    } on PlatformException catch (e) {
-      debugPrint('notification initialize failed: $e');
-      return;
-    }
+    if (!await _ensureInitialized()) return;
     try {
       await _plugin.cancelAll();
-    } on MissingPluginException {
-      return;
-    } on PlatformException catch (e) {
+    } catch (e) {
       // Cancelar tudo falhou: reagenda mesmo assim, os IDs estáveis
       // fazem cada agendamento substituir o anterior.
       debugPrint('cancelAll failed: $e');

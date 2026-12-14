@@ -15,6 +15,7 @@ import 'package:al_qamar_sighting/screens/settings_screen.dart';
 import 'package:al_qamar_sighting/services/backup_service.dart';
 import 'package:al_qamar_sighting/services/notification_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     show AndroidScheduleMode;
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +23,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeNotificationScheduler implements ReminderNotificationScheduler {
+  @override
+  ReminderScheduleError? lastError;
   int permissionRequests = 0;
   bool notificationsOn = true;
 
@@ -579,6 +582,50 @@ void main() {
         ),
         ReminderScheduleOutcome.exact,
       );
+    });
+
+    test('schedule error diagnostic keeps stage, code and message', () {
+      final platform = scheduleErrorFrom(
+        'initialize(@drawable/ic_notification)',
+        PlatformException(
+          code: 'invalid_icon',
+          message: 'The resource ic_notification could not be found',
+        ),
+      );
+      expect(platform.code, 'invalid_icon');
+      expect(
+        platform.diagnostic,
+        'initialize(@drawable/ic_notification): invalid_icon — '
+        'The resource ic_notification could not be found',
+      );
+      final missing = scheduleErrorFrom(
+        'zonedSchedule',
+        MissingPluginException('no implementation'),
+      );
+      expect(missing.code, 'missing_plugin');
+      final other = scheduleErrorFrom('timezone', StateError('boom'));
+      expect(other.code, 'StateError');
+      expect(other.diagnostic, contains('boom'));
+    });
+
+    test('phase occurrences are always in the future', () {
+      final from = DateTime(2026, 12, 13, 23, 44);
+      for (final key in allMoonPhaseAlertKeys) {
+        final occurrences =
+            nextPhaseAlertOccurrences(key, from: from, longitude: -34.9);
+        expect(occurrences, isNotEmpty, reason: key);
+        for (final occurrence in occurrences) {
+          expect(occurrence.isAfter(from), isTrue, reason: '$key $occurrence');
+        }
+      }
+    });
+
+    test('last scheduling error label exists in all 15 languages', () {
+      for (final code in supportedLanguageCodes) {
+        expect(t('reminderLastError', code), isNotEmpty, reason: code);
+        expect(t('reminderLastError', code), isNot('reminderLastError'),
+            reason: code);
+      }
     });
   });
 }

@@ -49,6 +49,12 @@ class SettingsScreen extends StatelessWidget {
   final Future<ReminderScheduleOutcome> Function(UserReminder)?
       onReminderCreated;
   final ValueChanged<UserReminder>? onReminderDeleted;
+
+  /// Diagnóstico do último erro real de agendamento (etapa, código
+  /// e mensagem da plataforma), ou null se deu certo. Lido na hora
+  /// de mostrar, para o banner e a linha na seção Lembrete trazerem
+  /// a causa de verdade em vez de só a recusa genérica.
+  final String? Function()? lastScheduleErrorOf;
   final Color? calligraphyColor;
 
   const SettingsScreen({
@@ -72,6 +78,7 @@ class SettingsScreen extends StatelessWidget {
     this.reminders = const [],
     this.onReminderCreated,
     this.onReminderDeleted,
+    this.lastScheduleErrorOf,
     this.calligraphyColor,
   });
 
@@ -301,7 +308,17 @@ class SettingsScreen extends StatelessWidget {
       case ReminderScheduleOutcome.notificationPermissionDenied:
         _showMessage(context, 'reminderNotificationPermissionDenied');
       case ReminderScheduleOutcome.failed:
-        _showMessage(context, 'reminderScheduleFailed');
+        final error = lastScheduleErrorOf?.call();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error == null || error.isEmpty
+                  ? _t('reminderScheduleFailed')
+                  : '${_t('reminderScheduleFailed')}\n${_t('reminderLastError')}: $error',
+            ),
+            duration: const Duration(seconds: 10),
+          ),
+        );
     }
   }
 
@@ -557,6 +574,18 @@ class SettingsScreen extends StatelessWidget {
                           icon: const Icon(Icons.delete_outline),
                           tooltip: _t('deleteReminder'),
                           onPressed: () => onReminderDeleted?.call(reminder),
+                        ),
+                      ),
+                    ),
+                  if (lastScheduleErrorOf?.call() case final error?
+                      when error.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        '${_t('reminderLastError')}: $error',
+                        key: const Key('reminderLastError'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.error,
                         ),
                       ),
                     ),
