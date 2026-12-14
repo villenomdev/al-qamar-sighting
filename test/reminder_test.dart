@@ -503,6 +503,32 @@ void main() {
         reason: 'dedicated small notification icon exists');
   });
 
+  test('proguard rules keep Gson TypeToken signatures for scheduling', () {
+    // Release builds are minified by the Flutter Gradle plugin.
+    // flutter_local_notifications serializes scheduled notifications
+    // with Gson TypeToken and ships no consumer rules, so without
+    // these keeps every zonedSchedule threw "Missing type
+    // parameter" on device (v1.0.5 diagnostic, 2026-12-14).
+    final rules = File('android/app/proguard-rules.pro').readAsStringSync();
+    expect(rules, contains('-keepattributes Signature'));
+    expect(
+        rules,
+        contains(
+            'class com.google.gson.reflect.TypeToken'));
+    expect(
+        rules,
+        contains(
+            'class * extends com.google.gson.reflect.TypeToken'));
+    expect(rules,
+        contains('-keep class com.dexterous.flutterlocalnotifications.**'));
+    // CI regenerates the Android scaffold, so the workflow must
+    // recreate/verify the rules instead of trusting the checkout.
+    final workflow =
+        File('.github/workflows/build-apk.yml').readAsStringSync();
+    expect(workflow, contains('Ensure ProGuard rules'));
+    expect(workflow, contains('android/app/proguard-rules.pro'));
+  });
+
   test('custom reminder notification id is stable and distinct', () {
     expect(customReminderNotificationId('123456'),
         customReminderNotificationId('123456'));
