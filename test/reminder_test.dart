@@ -23,6 +23,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeNotificationScheduler implements ReminderNotificationScheduler {
   int permissionRequests = 0;
+  bool notificationsOn = true;
+
+  @override
+  Future<bool> notificationsEnabled() async => notificationsOn;
   final List<Set<String>> scheduledPhaseAlerts = [];
   final List<UserReminder> scheduledReminders = [];
   final List<UserReminder> cancelledReminders = [];
@@ -400,6 +404,41 @@ void main() {
         reason: 'the created reminder is listed in Settings');
   });
 
+  testWidgets(
+      'explanation is shown before asking notification permission',
+      (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final scheduler = FakeNotificationScheduler()..notificationsOn = false;
+    await tester.pumpWidget(
+      AlQamarApp(notificationScheduler: scheduler),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Configurações'));
+    await tester.pumpAndSettle();
+    await _scrollTo(tester, find.byKey(const Key('createReminderTile')));
+    await tester.tap(find.byKey(const Key('createReminderTile')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('reminderTextField')),
+      'Observar o hilal',
+    );
+    await tester.tap(find.byKey(const Key('saveReminderButton')));
+    await tester.pumpAndSettle();
+    expect(
+        find.byKey(const Key('reminderPermissionExplanationDialog')),
+        findsOneWidget,
+        reason: 'own explanation comes before the system request');
+    expect(scheduler.permissionRequests, 0);
+    await tester.tap(find.text('Permitir'));
+    await tester.pumpAndSettle();
+    expect(scheduler.permissionRequests, 1);
+    expect(scheduler.scheduledReminders.length, 1);
+  });
+
   testWidgets('saved reminders are rescheduled when the app opens',
       (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -436,17 +475,22 @@ void main() {
   test('manifest declares exact alarms and notification receivers', () {
     final manifest =
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    // USE_EXACT_ALARM is auto-granted on stock Android, but on the
-    // user's phone reminders were still refused with only that
-    // (2026-12-13), so SCHEDULE_EXACT_ALARM is declared too: it
-    // makes the system "Alarms & reminders" page exist so he can
-    // grant exact alarms manually. Denied exact alarms fall back
-    // to inexact scheduling instead of failing.
+    // SimpleReminder pattern: USE_EXACT_ALARM (API 33+, auto-granted)
+    // plus SCHEDULE_EXACT_ALARM capped at API 32. The uncapped
+    // SCHEDULE_EXACT_ALARM in v1.0.3 made Android 13+ treat exact
+    // alarms as user-grantable and denied by default, refusing
+    // scheduling on the user's phone (2026-12-13).
     expect(manifest, contains('android.permission.USE_EXACT_ALARM'));
     expect(
         manifest,
-        contains(
-            'uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"'));
+        contains('uses-permission '
+            'android:name="android.permission.SCHEDULE_EXACT_ALARM" '
+            'android:maxSdkVersion="32"'));
+    expect(
+        manifest,
+        isNot(contains(
+            'android.permission.SCHEDULE_EXACT_ALARM" />')),
+        reason: 'SCHEDULE_EXACT_ALARM must not be declared uncapped');
     expect(manifest, contains('android.permission.POST_NOTIFICATIONS'));
     expect(manifest, contains('android.permission.RECEIVE_BOOT_COMPLETED'));
     expect(manifest, contains('ScheduledNotificationReceiver'));
@@ -481,6 +525,22 @@ void main() {
           AndroidScheduleMode.inexactAllowWhileIdle);
       expect(scheduleModeForExactPermission(null),
           AndroidScheduleMode.inexactAllowWhileIdle);
+    });
+
+    test('fallback chain ends at plain inexact, never refusal first', () {
+      expect(scheduleModeFallbackChain(true), [
+        AndroidScheduleMode.exactAllowWhileIdle,
+        AndroidScheduleMode.inexactAllowWhileIdle,
+        AndroidScheduleMode.inexact,
+      ]);
+      expect(scheduleModeFallbackChain(false), [
+        AndroidScheduleMode.inexactAllowWhileIdle,
+        AndroidScheduleMode.inexact,
+      ]);
+      expect(scheduleModeFallbackChain(null), [
+        AndroidScheduleMode.inexactAllowWhileIdle,
+        AndroidScheduleMode.inexact,
+      ]);
     });
 
     test('exact-alarm refusal falls back, other errors do not', () {

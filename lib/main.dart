@@ -99,6 +99,10 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
 
+  /// Para mostrar a explicação antes do pedido de permissão de
+  /// notificações a partir do estado do app.
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   void initState() {
     super.initState();
@@ -248,6 +252,41 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
     );
   }
 
+  /// Pede a permissão de notificações com explicação prévia do
+  /// app (padrão estudado do SimpleReminder), só quando as
+  /// notificações ainda estão desligadas. Se o usuário cancelar a
+  /// explicação, não pede nada: o lembrete fica salvo e agendado,
+  /// e a mensagem orienta ativar nas configurações.
+  Future<ReminderPermissionState> _requestReminderPermission() async {
+    if (await _notificationScheduler.notificationsEnabled()) {
+      return _notificationScheduler.requestPermission();
+    }
+    final context = _navigatorKey.currentContext;
+    if (context == null || !context.mounted) {
+      return _notificationScheduler.requestPermission();
+    }
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('reminderPermissionExplanationDialog'),
+        title: Text(t('reminder', _languageCode)),
+        content: Text(t('reminderPermissionExplanation', _languageCode)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t('cancel', _languageCode)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(t('allowNotifications', _languageCode)),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true) return ReminderPermissionState.denied;
+    return _notificationScheduler.requestPermission();
+  }
+
   /// "Alerta de fases da Lua": salva as fases escolhidas, pede a
   /// permissão de notificações e agenda os alertas. Devolve o
   /// resultado detalhado (exato, inexato, notificações desligadas
@@ -267,7 +306,7 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
       );
       return ReminderScheduleOutcome.exact;
     }
-    final permission = await _notificationScheduler.requestPermission();
+    final permission = await _requestReminderPermission();
     final scheduled = await _notificationScheduler.schedulePhaseAlerts(
       phaseAlerts: updated.phaseAlerts,
       languageCode: _languageCode,
@@ -288,7 +327,7 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
     final updated = _reminderData.copyWith(reminders: reminders);
     setState(() => _reminderData = updated);
     await _reminderStore.save(updated);
-    final permission = await _notificationScheduler.requestPermission();
+    final permission = await _requestReminderPermission();
     final scheduled = await _notificationScheduler.scheduleReminder(
       reminder,
       languageCode: _languageCode,
@@ -385,7 +424,7 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
       if (data.reminders.isNotEmpty) {
         // Lembretes restaurados voltam a tocar: pede a permissão de
         // notificações e reagenda alertas e lembretes importados.
-        await _notificationScheduler.requestPermission();
+        await _requestReminderPermission();
         await _notificationScheduler.rescheduleAll(
           data.reminders,
           languageCode: _languageCode,
@@ -509,6 +548,7 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
       title: t('appTitle', _languageCode),
       theme: theme,
       scaffoldMessengerKey: _scaffoldMessengerKey,
+      navigatorKey: _navigatorKey,
       locale: Locale(_languageCode),
       supportedLocales:
           supportedLanguageCodes.map((code) => Locale(code)).toList(),

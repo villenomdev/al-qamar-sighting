@@ -10,16 +10,20 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Exact alarms: reminders are a core function of the app.
-         USE_EXACT_ALARM is granted automatically on stock Android,
-         but on the user's phone reminders were still refused with
-         only that declaration (2026-12-13), so SCHEDULE_EXACT_ALARM
-         is declared too: it makes the system "Alarms & reminders"
-         settings page exist for this app, letting the user grant
-         exact alarms manually if the automatic grant is denied by
-         the OEM/Android version. If exact alarms stay denied, the
-         app schedules inexact alarms instead of failing. -->
+         Pattern studied from SimpleReminder (own implementation):
+         USE_EXACT_ALARM applies from API 33 and is granted
+         automatically, non-revocable. SCHEDULE_EXACT_ALARM is
+         scoped to API 32 and below (Android 12/12L, where the
+         user grants it in settings). Declaring SCHEDULE_EXACT_ALARM
+         without the cap alongside USE_EXACT_ALARM (v1.0.3) made
+         Android 13+ treat exact alarms as user-grantable and
+         denied by default for fresh installs targeting API 33+,
+         so scheduling was refused on the user's phone even though
+         USE_EXACT_ALARM was present. If exact alarms are denied
+         anyway (Android 12), the app falls back to inexact alarms
+         instead of failing. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 
     <application
         android:label="Al-Qamar Sighting"

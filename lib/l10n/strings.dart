@@ -3592,6 +3592,59 @@ const Map<String, Map<String, String>> appStrings = {
   // Mensagens de agendamento (Allyson, 2026-12-13): distinguir
   // notificação desligada de alarme exato negado (nesse caso o
   // lembrete é agendado no modo inexato, sem banner de recusa).
+  // Explicação do app antes do pedido de permissão de
+  // notificações do Android (padrão estudado do SimpleReminder):
+  // mostrada só ao ativar alerta ou salvar lembrete, se as
+  // notificações ainda estiverem desligadas.
+  'reminderPermissionExplanation': {
+    'pt':
+        'Para o lembrete tocar no horário escolhido, o Al-Qamar Sighting precisa da permissão de notificações. O Android vai pedir essa permissão agora.',
+    'es':
+        'Para que el recordatorio suene a la hora elegida, Al-Qamar Sighting necesita el permiso de notificaciones. Android pedirá ese permiso ahora.',
+    'it':
+        'Perché il promemoria suoni all’ora scelta, Al-Qamar Sighting ha bisogno del permesso di notifica. Android chiederà ora questo permesso.',
+    'en':
+        'For the reminder to ring at the chosen time, Al-Qamar Sighting needs notification permission. Android will ask for that permission now.',
+    'fr':
+        'Pour que le rappel sonne à l’heure choisie, Al-Qamar Sighting a besoin de l’autorisation de notification. Android va demander cette autorisation maintenant.',
+    'de':
+        'Damit die Erinnerung zur gewählten Zeit klingelt, braucht Al-Qamar Sighting die Benachrichtigungsberechtigung. Android wird diese Berechtigung jetzt anfordern.',
+    'ar':
+        'لكي يرن التذكير في الوقت المختار، يحتاج Al-Qamar Sighting إلى إذن الإشعارات. سيطلب أندرويد هذا الإذن الآن.',
+    'fa':
+        'برای اینکه یادآوری در زمان انتخاب‌شده به صدا درآید، Al-Qamar Sighting به مجوز اعلان نیاز دارد. اندروید اکنون این مجوز را درخواست می‌کند.',
+    'ur':
+        'یاد دہانی کے منتخب وقت پر بجنے کے لیے Al-Qamar Sighting کو نوٹیفکیشن کی اجازت درکار ہے۔ اینڈرائیڈ اب یہ اجازت مانگے گا۔',
+    'hi':
+        'अनुस्मारक के चुने हुए समय पर बजने के लिए Al-Qamar Sighting को सूचना की अनुमति चाहिए। Android अब यह अनुमति मांगेगा।',
+    'bn':
+        'নির্বাচিত সময়ে অনুস্মারক বাজার জন্য Al-Qamar Sighting-এর বিজ্ঞপ্তির অনুমতি দরকার। Android এখন সেই অনুমতি চাইবে।',
+    'ps':
+        'د یادونې د غوره شوي وخت پر مهال غږېدو لپاره Al-Qamar Sighting د خبرتیا اجازې ته اړتیا لري. Android به اوس دا اجازه وغواړي.',
+    'id':
+        'Agar pengingat berbunyi pada waktu yang dipilih, Al-Qamar Sighting memerlukan izin notifikasi. Android akan meminta izin itu sekarang.',
+    'tr':
+        'Hatırlatmanın seçilen saatte çalması için Al-Qamar Sighting bildirim iznine ihtiyaç duyar. Android şimdi bu izni isteyecek.',
+    'ru':
+        'Чтобы напоминание прозвучало в выбранное время, Al-Qamar Sighting нужно разрешение на уведомления. Android сейчас запросит это разрешение.',
+  },
+  'allowNotifications': {
+    'pt': 'Permitir',
+    'es': 'Permitir',
+    'it': 'Consenti',
+    'en': 'Allow',
+    'fr': 'Autoriser',
+    'de': 'Erlauben',
+    'ar': 'السماح',
+    'fa': 'اجازه دادن',
+    'ur': 'اجازت دیں',
+    'hi': 'अनुमति दें',
+    'bn': 'অনুমতি দিন',
+    'ps': 'اجازه ورکړئ',
+    'id': 'Izinkan',
+    'tr': 'İzin ver',
+    'ru': 'Разрешить',
+  },
   'reminderNotificationPermissionDenied': {
     'pt':
         'O lembrete ficou salvo e agendado, mas as notificações do app estão desligadas; ative em Configurações do Android > Apps > Al-Qamar Sighting > Notificações',

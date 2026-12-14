@@ -1,16 +1,21 @@
 // Notificações locais dos lembretes (Allyson, 2026-12-11): alertas
 // das fases da Lua escolhidas e lembretes criados pelo usuário.
 //
-// A permissão de notificações é pedida no momento em que o usuário
-// cria um lembrete ou ativa um alerta de fase (nunca na abertura do
-// app). O manifesto declara USE_EXACT_ALARM (concedida
-// automaticamente, pois lembretes são função central do app) e
-// também SCHEDULE_EXACT_ALARM, para que a página "Alarmes e
-// lembretes" das configurações do Android exista e o usuário possa
-// conceder o alarme exato manualmente se o sistema/OEM negar o
-// automático — na v1.0.2 instalada os lembretes continuaram
-// recusados no aparelho dele (Allyson, 2026-12-13), com o banner
-// genérico de recusa. Por isso o resultado do agendamento agora é
+// A permissão de notificações é pedida, com explicação prévia do
+// app, no momento em que o usuário cria um lembrete ou ativa um
+// alerta de fase (nunca na abertura do app). Padrão estudado do
+// SimpleReminder, implementação própria: o manifesto declara
+// USE_EXACT_ALARM (API 33+, concedida automaticamente e não
+// revogável, pois lembretes são função central do app) e
+// SCHEDULE_EXACT_ALARM só até a API 32 (Android 12/12L). Na v1.0.3
+// o SCHEDULE_EXACT_ALARM estava sem esse limite junto do
+// USE_EXACT_ALARM, e o Android 13+ tratou o alarme exato como
+// concedível pelo usuário e negado por padrão, recusando o
+// agendamento no aparelho dele (Allyson, 2026-12-13). O app nunca
+// abre a página "Alarmes e lembretes" no meio do fluxo: confere
+// canScheduleExactNotifications() antes de agendar e, se o exato
+// estiver negado, agenda no modo inexato sem banner de recusa.
+// Por isso o resultado do agendamento é
 // detalhado (ReminderScheduleOutcome): exato, inexato (fallback
 // que ainda toca, com possível atraso de minutos, sem banner de
 // recusa), notificações desligadas (agendado, mas não aparece até
@@ -90,6 +95,17 @@ AndroidScheduleMode scheduleModeForExactPermission(bool? canExact) =>
 bool shouldFallbackToInexact(String? errorCode) =>
     errorCode == 'exact_alarms_not_permitted';
 
+/// Cadeia de modos tentados, em ordem, até um agendar: exato só
+/// quando o sistema confirma; depois inexato que acorda do Doze;
+/// por fim o inexato simples (alarmManager.set), que não exige
+/// permissão nenhuma. Qualquer erro de um modo tenta o próximo:
+/// o banner de recusa só aparece se até o modo simples falhar.
+List<AndroidScheduleMode> scheduleModeFallbackChain(bool? canExact) => [
+      scheduleModeForExactPermission(canExact),
+      if (canExact == true) AndroidScheduleMode.inexactAllowWhileIdle,
+      AndroidScheduleMode.inexact,
+    ];
+
 /// Resultado final combinando permissão de notificação e o modo
 /// que o agendamento realmente usou.
 ReminderScheduleOutcome combineScheduleOutcome({
@@ -147,10 +163,14 @@ List<DateTime> nextPhaseAlertOccurrences(
 /// Agenda as notificações dos lembretes. A interface existe para os
 /// testes poderem usar um agendador falso, sem plugin nativo.
 abstract class ReminderNotificationScheduler {
-  /// Pede a permissão de notificações ao usuário (e, no Android,
-  /// se o alarme exato estiver negado, abre a página "Alarmes e
-  /// lembretes" para ele conceder). Só é chamado quando o usuário
-  /// ativa um alerta ou salva um lembrete, nunca na abertura.
+  /// As notificações do app já estão ativadas? Usado para mostrar
+  /// a explicação do app só antes do primeiro pedido de permissão.
+  Future<bool> notificationsEnabled();
+
+  /// Pede a permissão de notificações ao usuário. Não abre a
+  /// página "Alarmes e lembretes": alarme exato negado cai para o
+  /// modo inexato ao agendar. Só é chamado quando o usuário ativa
+  /// um alerta ou salva um lembrete, nunca na abertura.
   Future<ReminderPermissionState> requestPermission();
 
   /// Reagenda os alertas das fases escolhidas (cancela os anteriores).
@@ -226,6 +246,41 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
   }
 
   @override
+  Future<bool> notificationsEnabled() async {
+    try {
+      await _ensureInitialized();
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+    try {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        final android = _plugin.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+        return await android?.areNotificationsEnabled() ?? false;
+      }
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        final ios = _plugin.resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin>();
+        final permissions = await ios?.checkPermissions();
+        return permissions?.isEnabled ?? false;
+      }
+      if (defaultTargetPlatform == TargetPlatform.macOS) {
+        final macos = _plugin.resolvePlatformSpecificImplementation<
+            MacOSFlutterLocalNotificationsPlugin>();
+        final permissions = await macos?.checkPermissions();
+        return permissions?.isEnabled ?? false;
+      }
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+    return false;
+  }
+
+  @override
   Future<ReminderPermissionState> requestPermission() async {
     try {
       await _ensureInitialized();
@@ -257,18 +312,15 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
       }
       var exactGranted = false;
       try {
+        // Só confere, sem abrir Configurações no meio do fluxo:
+        // com USE_EXACT_ALARM (API 33+) o exato já vem concedido;
+        // no Android 12, se estiver negado, o agendamento cai
+        // para o modo inexato em vez de falhar.
         exactGranted = await android.canScheduleExactNotifications() ?? false;
-        if (!exactGranted && notificationsGranted) {
-          // Abre Configurações > Apps > Al-Qamar Sighting >
-          // Alarmes e lembretes para o usuário conceder. Falha
-          // aqui não invalida a permissão de notificação: o
-          // agendamento cai para o modo inexato.
-          exactGranted = await android.requestExactAlarmsPermission() ?? false;
-        }
       } on MissingPluginException {
         exactGranted = false;
       } on PlatformException catch (e) {
-        debugPrint('requestExactAlarmsPermission failed: $e');
+        debugPrint('canScheduleExactNotifications failed: $e');
         exactGranted = false;
       }
       return ReminderPermissionState(
@@ -321,19 +373,16 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
     );
   }
 
-  Future<AndroidScheduleMode> _scheduleMode() async {
-    if (defaultTargetPlatform != TargetPlatform.android) {
-      return AndroidScheduleMode.exactAllowWhileIdle;
-    }
+  Future<bool?> _canScheduleExact() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
-      final canExact = await android?.canScheduleExactNotifications();
-      return scheduleModeForExactPermission(canExact);
+      return await android?.canScheduleExactNotifications();
     } on MissingPluginException {
-      return AndroidScheduleMode.inexactAllowWhileIdle;
+      return false;
     } on PlatformException {
-      return AndroidScheduleMode.inexactAllowWhileIdle;
+      return false;
     }
   }
 
@@ -349,28 +398,8 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
       return ReminderScheduleOutcome.exact;
     }
     final scheduled = tz.TZDateTime.from(dateTime.toUtc(), tz.UTC);
-    final mode = await _scheduleMode();
-    try {
-      await _plugin.zonedSchedule(
-        id,
-        title,
-        body,
-        scheduled,
-        _details(languageCode),
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        androidScheduleMode: mode,
-      );
-      return mode == AndroidScheduleMode.exactAllowWhileIdle
-          ? ReminderScheduleOutcome.exact
-          : ReminderScheduleOutcome.inexact;
-    } on PlatformException catch (e) {
-      if (!shouldFallbackToInexact(e.code)) {
-        debugPrint('zonedSchedule failed: $e');
-        return ReminderScheduleOutcome.failed;
-      }
-      // Alarme exato recusado apesar da checagem: reagenda no modo
-      // inexato em vez de perder o lembrete.
+    final modes = scheduleModeFallbackChain(await _canScheduleExact());
+    for (final mode in modes) {
       try {
         await _plugin.zonedSchedule(
           id,
@@ -380,16 +409,21 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
           _details(languageCode),
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          androidScheduleMode: mode,
         );
-        return ReminderScheduleOutcome.inexact;
-      } on PlatformException catch (e2) {
-        debugPrint('zonedSchedule inexact fallback failed: $e2');
+        return mode == AndroidScheduleMode.exactAllowWhileIdle
+            ? ReminderScheduleOutcome.exact
+            : ReminderScheduleOutcome.inexact;
+      } on PlatformException catch (e) {
+        // Qualquer recusa de um modo (alarme exato negado, cota do
+        // allowWhileIdle no OEM etc.) tenta o próximo modo, mais
+        // simples, em vez de perder o lembrete.
+        debugPrint('zonedSchedule $mode failed: $e');
+      } on MissingPluginException {
         return ReminderScheduleOutcome.failed;
       }
-    } on MissingPluginException {
-      return ReminderScheduleOutcome.failed;
     }
+    return ReminderScheduleOutcome.failed;
   }
 
   /// Cancelar nunca pode bloquear o agendamento: se um cancelamento
