@@ -113,6 +113,13 @@ jobs:
           XML
           fi
           test -s android/app/src/main/res/drawable/ic_notification.xml
+          mkdir -p android/app/src/main/res/raw
+          cat > android/app/src/main/res/raw/keep.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources xmlns:tools="http://schemas.android.com/tools"
+              tools:keep="@drawable/ic_notification" />
+          EOF
+          test -s android/app/src/main/res/raw/keep.xml
           grep -q 'USE_EXACT_ALARM' android/app/src/main/AndroidManifest.xml
 
       - name: Install launcher icon
