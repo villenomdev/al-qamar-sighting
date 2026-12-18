@@ -228,11 +228,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ inputs.release_tag }}" al-qamar-sighting.apk --title "Al-Qamar Sighting ${{ inputs.release_tag }}" --notes "What's new in this version:
+          gh release create "${{ inputs.release_tag }}" al-qamar-sighting.apk --title "Al-Qamar Sighting ${{ inputs.release_tag }}" --notes "Al-Qamar Sighting helps Muslims who observe the Moon catalog their sightings: record when the Moon was seen, where and how, and follow the start of the Islamic calendar months.
 
-          - Settings > Reminder now shows an Exact alarms line with its current state; tapping it opens the Android Alarms & reminders page when permission is denied.
-          - Settings > Reminder now shows an Autostart line that takes you to the manufacturer setting so reminders ring with the app closed (Xiaomi and other brands, with a fallback to the app info page).
-          - Create my reminder now opens with the current system date and time instead of one hour ahead.
-          - Version numbering restarted at v1.0.1 for the testing phase.
+Main features:
+
+          - Current Moon phase with a realistic Moon image, phase dates (crescent sighting, first quarter, full moon, last quarter, Urjoon al-qadeem and conjunction), and moonrise and moonset times for your observation location.
+          - Lunar calendar in Gregorian, Hijri and Persian systems, with sighted / not sighted marks for each day and photo attachments from the camera or gallery.
+          - World crescent visibility map by the Odeh (2006) criterion, with a downloadable map image.
+          - Reminders for the Moon phases and custom reminders.
+          - Observation location by country and city search, GPS, or custom coordinates.
+          - 15 languages, including Arabic, Persian, Urdu and Pashto with right-to-left layout, plus interface themes and adjustable font size.
+          - Backup export and import of settings, reminders, sighting marks and photos.
+          - Moon data calculated on the device, no internet needed.
 
           To install, download al-qamar-sighting.apk below. As this is an install outside the store, Android may ask for permission to install from unknown sources the first time."
