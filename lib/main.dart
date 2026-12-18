@@ -96,7 +96,6 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
 
   /// Estado dos alarmes exatos, mostrado na seção Lembrete
   /// (Allyson, 2026-12-14). Null enquanto não se sabe.
-  bool? _exactAlarmsGranted;
 
   /// Mensagens do backup (exportado, importado, erro) aparecem por
   /// aqui, porque os botões de backup ficam dentro de Configurações
@@ -128,7 +127,6 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
     // pedir permissão: alarmes criados antes da concessão passam
     // a valer com a permissão nova.
     if (state == AppLifecycleState.resumed) {
-      _refreshExactAlarms();
       if (_reminderData.isNotEmpty) {
         _notificationScheduler.rescheduleAll(
           _reminderData,
@@ -236,25 +234,7 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
     await _reschedulePhaseAlerts();
   }
 
-  /// Atualiza o estado dos alarmes exatos mostrado na seção
-  /// Lembrete, sem pedir permissão nenhuma.
-  Future<void> _refreshExactAlarms() async {
-    final granted = await _notificationScheduler.exactAlarmsEnabled();
-    if (mounted && granted != _exactAlarmsGranted) {
-      setState(() => _exactAlarmsGranted = granted);
-    }
-  }
-
-  /// Toque na linha "Alarmes exatos" quando negado: abre a página
-  /// do sistema para permitir. Ao voltar, o resume atualiza o
-  /// estado e reagenda tudo já com a permissão nova.
-  Future<void> _requestExactAlarms() async {
-    await _notificationScheduler.requestExactAlarmsPermission();
-    await _refreshExactAlarms();
-  }
-
   Future<void> _loadReminders() async {
-    await _refreshExactAlarms();
     final saved = await _reminderStore.load();
     if (!mounted) return;
     setState(() => _reminderData = saved);
@@ -570,8 +550,6 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
         onReminderDeleted: _deleteReminder,
         lastScheduleErrorOf: () =>
             _notificationScheduler.lastError?.diagnostic,
-        exactAlarmsGranted: _exactAlarmsGranted,
-        onRequestExactAlarms: _requestExactAlarms,
         onOpenAutostart: Platform.isAndroid
             ? () => openAutostartSettings()
             : null,

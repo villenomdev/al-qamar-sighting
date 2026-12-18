@@ -56,13 +56,6 @@ class SettingsScreen extends StatelessWidget {
   /// a causa de verdade em vez de só a recusa genérica.
   final String? Function()? lastScheduleErrorOf;
 
-  /// Estado dos alarmes exatos (Allyson, 2026-12-14): sem eles o
-  /// lembrete toca com o app aberto, mas o sistema pode atrasar a
-  /// entrega com o app fechado. Null enquanto não se sabe; a linha
-  /// só aparece quando o estado é conhecido e, se negado, o toque
-  /// abre a página do sistema para permitir.
-  final bool? exactAlarmsGranted;
-  final VoidCallback? onRequestExactAlarms;
 
   /// Leva o usuário até a opção de início automático do aparelho
   /// (Allyson, 2026-12-14). Null fora do Android: a linha some.
@@ -91,8 +84,6 @@ class SettingsScreen extends StatelessWidget {
     this.onReminderCreated,
     this.onReminderDeleted,
     this.lastScheduleErrorOf,
-    this.exactAlarmsGranted,
-    this.onRequestExactAlarms,
     this.onOpenAutostart,
     this.calligraphyColor,
   });
@@ -575,29 +566,6 @@ class SettingsScreen extends StatelessWidget {
                       onTap: () => _createReminder(context),
                     ),
                   ),
-                  if (exactAlarmsGranted != null)
-                    Card(
-                      child: ListTile(
-                        key: const Key('exactAlarmsTile'),
-                        leading: Icon(
-                          exactAlarmsGranted!
-                              ? Icons.alarm_on_outlined
-                              : Icons.alarm_off_outlined,
-                          size: 19,
-                        ),
-                        title: Text(_t('exactAlarms')),
-                        subtitle: Text(
-                          _t(exactAlarmsGranted!
-                              ? 'exactAlarmsAllowed'
-                              : 'exactAlarmsDenied'),
-                        ),
-                        trailing: exactAlarmsGranted!
-                            ? null
-                            : const Icon(Icons.chevron_right, size: 18),
-                        onTap:
-                            exactAlarmsGranted! ? null : onRequestExactAlarms,
-                      ),
-                    ),
                   if (onOpenAutostart != null)
                     Card(
                       child: ListTile(

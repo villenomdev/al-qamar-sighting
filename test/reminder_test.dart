@@ -28,17 +28,7 @@ class FakeNotificationScheduler implements ReminderNotificationScheduler {
   ReminderScheduleError? lastError;
   int permissionRequests = 0;
   bool notificationsOn = true;
-  bool? exactAlarmsOn = true;
-  int exactAlarmRequests = 0;
 
-  @override
-  Future<bool?> exactAlarmsEnabled() async => exactAlarmsOn;
-
-  @override
-  Future<bool?> requestExactAlarmsPermission() async {
-    exactAlarmRequests++;
-    return exactAlarmsOn;
-  }
 
   @override
   Future<bool> notificationsEnabled() async => notificationsOn;
@@ -97,8 +87,6 @@ Future<void> _pumpSettings(
   List<UserReminder> reminders = const [],
   Future<ReminderScheduleOutcome> Function(UserReminder)? onReminderCreated,
   ValueChanged<UserReminder>? onReminderDeleted,
-  bool? exactAlarmsGranted,
-  VoidCallback? onRequestExactAlarms,
   VoidCallback? onOpenAutostart,
 }) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -126,8 +114,6 @@ Future<void> _pumpSettings(
         reminders: reminders,
         onReminderCreated: onReminderCreated,
         onReminderDeleted: onReminderDeleted,
-        exactAlarmsGranted: exactAlarmsGranted,
-        onRequestExactAlarms: onRequestExactAlarms,
         onOpenAutostart: onOpenAutostart,
       ),
     ),
@@ -193,9 +179,6 @@ void main() {
       'reminderNotificationPermissionDenied',
       'reminderScheduledInexact',
       'reminderScheduleFailed',
-      'exactAlarms',
-      'exactAlarmsAllowed',
-      'exactAlarmsDenied',
       'autostart',
       'autostartSubtitle',
     ]) {
@@ -318,26 +301,6 @@ void main() {
     expect(find.text('Lembrete criado'), findsOneWidget);
   });
 
-  testWidgets('exact alarms line shows the state and asks when denied',
-      (tester) async {
-    var requests = 0;
-    await _pumpSettings(
-      tester,
-      exactAlarmsGranted: false,
-      onRequestExactAlarms: () => requests++,
-    );
-    await _scrollTo(tester, find.byKey(const Key('exactAlarmsTile')));
-    expect(find.text('Alarmes exatos'), findsOneWidget);
-    expect(find.textContaining('Não permitido'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('exactAlarmsTile')));
-    await tester.pumpAndSettle();
-    expect(requests, 1,
-        reason: 'tapping the denied line opens the system page');
-
-    await _pumpSettings(tester, exactAlarmsGranted: true);
-    await _scrollTo(tester, find.byKey(const Key('exactAlarmsTile')));
-    expect(find.textContaining('Permitido:'), findsOneWidget);
-  });
 
   testWidgets('autostart line takes the user to the system option',
       (tester) async {
