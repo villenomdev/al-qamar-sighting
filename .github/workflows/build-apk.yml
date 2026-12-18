@@ -14,7 +14,7 @@ on:
       release_tag:
         description: 'Release tag'
         type: string
-        default: 'v1.0.0'
+        default: 'v1.0.1'
 
 jobs:
   build-apk:
@@ -56,8 +56,15 @@ jobs:
         run: |
           if [ ! -f android/app/build.gradle.kts ] && [ ! -f android/app/build.gradle ]; then
             cp android/app/src/main/AndroidManifest.xml /tmp/AlQamarAndroidManifest.xml
+            # MainActivity carries the autostart settings channel
+            # (Lembrete > Início automático); the generated scaffold
+            # would overwrite it with the template activity.
+            cp android/app/src/main/kotlin/com/villenomdev/al_qamar_sighting/MainActivity.kt /tmp/AlQamarMainActivity.kt
             flutter create --platforms=android --org com.villenomdev --project-name al_qamar_sighting .
             cp /tmp/AlQamarAndroidManifest.xml android/app/src/main/AndroidManifest.xml
+            mkdir -p android/app/src/main/kotlin/com/villenomdev/al_qamar_sighting
+            cp /tmp/AlQamarMainActivity.kt android/app/src/main/kotlin/com/villenomdev/al_qamar_sighting/MainActivity.kt
+            grep -q 'alqamarsighting/autostart' android/app/src/main/kotlin/com/villenomdev/al_qamar_sighting/MainActivity.kt
             sed -i '/applicationId = /s/com\.villenomdev\.al_qamar_sighting/com.villenomdev.alqamarsighting/' android/app/build.gradle
             grep -q 'applicationId = "com.villenomdev.alqamarsighting"' android/app/build.gradle
             # flutter_local_notifications needs core library desugaring
@@ -221,6 +228,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ inputs.release_tag }}" al-qamar-sighting.apk --title "Al-Qamar Sighting ${{ inputs.release_tag }}" --notes "Primeira versão do Al-Qamar Sighting, app para catalogar visualizações da Lua (hilal), com fase atual da Lua, datas das fases, calendário lunar com registro de avistamentos e fotos, mapa de visibilidade do crescente pelo critério de Odeh (2006) e 15 idiomas.
+          gh release create "${{ inputs.release_tag }}" al-qamar-sighting.apk --title "Al-Qamar Sighting ${{ inputs.release_tag }}" --notes "What's new in this version:
 
-          Para instalar, baixe o al-qamar-sighting.apk abaixo. Como é instalação fora da loja, o Android pode pedir permissão para instalar de fontes desconhecidas na primeira vez."
+          - Settings > Reminder now shows an Exact alarms line with its current state; tapping it opens the Android Alarms & reminders page when permission is denied.
+          - Settings > Reminder now shows an Autostart line that takes you to the manufacturer setting so reminders ring with the app closed (Xiaomi and other brands, with a fallback to the app info page).
+          - Create my reminder now opens with the current system date and time instead of one hour ahead.
+          - Version numbering restarted at v1.0.1 for the testing phase.
+
+          To install, download al-qamar-sighting.apk below. As this is an install outside the store, Android may ask for permission to install from unknown sources the first time."
