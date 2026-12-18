@@ -234,6 +234,17 @@ abstract class ReminderNotificationScheduler {
   /// um alerta ou salva um lembrete, nunca na abertura.
   Future<ReminderPermissionState> requestPermission();
 
+  /// O sistema permite alarmes exatos para o app? Sem isso o
+  /// agendamento cai para o modo inexato, que toca com o app
+  /// aberto mas pode ser atrasado em segundo plano (Allyson,
+  /// 2026-12-14). Null quando não dá para saber.
+  Future<bool?> exactAlarmsEnabled();
+
+  /// Abre a página do sistema "Alarmes e lembretes" para o usuário
+  /// permitir os alarmes exatos. Só a partir do toque dele na
+  /// seção Lembrete, nunca no meio do fluxo de salvar.
+  Future<bool?> requestExactAlarmsPermission();
+
   /// Reagenda os alertas das fases escolhidas (cancela os anteriores).
   Future<ReminderScheduleOutcome> schedulePhaseAlerts({
     required Set<String> phaseAlerts,
@@ -478,6 +489,34 @@ class LocalNotificationScheduler implements ReminderNotificationScheduler {
       );
     }
     return ReminderPermissionState.denied;
+  }
+
+  @override
+  Future<bool?> exactAlarmsEnabled() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
+    if (!await _ensureInitialized()) return null;
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      return await android?.canScheduleExactNotifications();
+    } catch (e) {
+      _recordError('canScheduleExactNotifications', e);
+      return null;
+    }
+  }
+
+  @override
+  Future<bool?> requestExactAlarmsPermission() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
+    if (!await _ensureInitialized()) return null;
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      return await android?.requestExactAlarmsPermission();
+    } catch (e) {
+      _recordError('requestExactAlarmsPermission', e);
+      return null;
+    }
   }
 
   NotificationDetails _details(String languageCode) {
