@@ -20,6 +20,7 @@ import 'screens/calendar_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/map_screen.dart';
 import 'screens/settings_screen.dart';
+import 'services/autostart_service.dart';
 import 'services/backup_service.dart';
 import 'services/hijri_calendar.dart';
 import 'services/location_store.dart';
@@ -93,6 +94,10 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
   /// "Lembrete" de Configurações); entram no backup.
   ReminderData _reminderData = ReminderData.empty;
 
+  /// Estado dos alarmes exatos, mostrado na seção Lembrete
+  /// (Allyson, 2026-12-14). Null enquanto não se sabe.
+  bool? _exactAlarmsGranted;
+
   /// Mensagens do backup (exportado, importado, erro) aparecem por
   /// aqui, porque os botões de backup ficam dentro de Configurações
   /// e o estado do app não tem um contexto abaixo do MaterialApp.
@@ -122,12 +127,15 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
     // permissão nas configurações do Android), reagenda tudo sem
     // pedir permissão: alarmes criados antes da concessão passam
     // a valer com a permissão nova.
-    if (state == AppLifecycleState.resumed && _reminderData.isNotEmpty) {
-      _notificationScheduler.rescheduleAll(
-        _reminderData,
-        languageCode: _languageCode,
-        location: _location,
-      );
+    if (state == AppLifecycleState.resumed) {
+      _refreshExactAlarms();
+      if (_reminderData.isNotEmpty) {
+        _notificationScheduler.rescheduleAll(
+          _reminderData,
+          languageCode: _languageCode,
+          location: _location,
+        );
+      }
     }
   }
 
@@ -228,7 +236,25 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
     await _reschedulePhaseAlerts();
   }
 
+  /// Atualiza o estado dos alarmes exatos mostrado na seção
+  /// Lembrete, sem pedir permissão nenhuma.
+  Future<void> _refreshExactAlarms() async {
+    final granted = await _notificationScheduler.exactAlarmsEnabled();
+    if (mounted && granted != _exactAlarmsGranted) {
+      setState(() => _exactAlarmsGranted = granted);
+    }
+  }
+
+  /// Toque na linha "Alarmes exatos" quando negado: abre a página
+  /// do sistema para permitir. Ao voltar, o resume atualiza o
+  /// estado e reagenda tudo já com a permissão nova.
+  Future<void> _requestExactAlarms() async {
+    await _notificationScheduler.requestExactAlarmsPermission();
+    await _refreshExactAlarms();
+  }
+
   Future<void> _loadReminders() async {
+    await _refreshExactAlarms();
     final saved = await _reminderStore.load();
     if (!mounted) return;
     setState(() => _reminderData = saved);
@@ -544,6 +570,11 @@ class _AlQamarAppState extends State<AlQamarApp> with WidgetsBindingObserver {
         onReminderDeleted: _deleteReminder,
         lastScheduleErrorOf: () =>
             _notificationScheduler.lastError?.diagnostic,
+        exactAlarmsGranted: _exactAlarmsGranted,
+        onRequestExactAlarms: _requestExactAlarms,
+        onOpenAutostart: Platform.isAndroid
+            ? () => openAutostartSettings()
+            : null,
         calligraphyColor: palette.calligraphyColor,
       ),
     ];

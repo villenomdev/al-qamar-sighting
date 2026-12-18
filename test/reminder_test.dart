@@ -20,6 +20,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     show AndroidScheduleMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeNotificationScheduler implements ReminderNotificationScheduler {
@@ -27,6 +28,17 @@ class FakeNotificationScheduler implements ReminderNotificationScheduler {
   ReminderScheduleError? lastError;
   int permissionRequests = 0;
   bool notificationsOn = true;
+  bool? exactAlarmsOn = true;
+  int exactAlarmRequests = 0;
+
+  @override
+  Future<bool?> exactAlarmsEnabled() async => exactAlarmsOn;
+
+  @override
+  Future<bool?> requestExactAlarmsPermission() async {
+    exactAlarmRequests++;
+    return exactAlarmsOn;
+  }
 
   @override
   Future<bool> notificationsEnabled() async => notificationsOn;
@@ -85,6 +97,9 @@ Future<void> _pumpSettings(
   List<UserReminder> reminders = const [],
   Future<ReminderScheduleOutcome> Function(UserReminder)? onReminderCreated,
   ValueChanged<UserReminder>? onReminderDeleted,
+  bool? exactAlarmsGranted,
+  VoidCallback? onRequestExactAlarms,
+  VoidCallback? onOpenAutostart,
 }) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3.0;
@@ -111,6 +126,9 @@ Future<void> _pumpSettings(
         reminders: reminders,
         onReminderCreated: onReminderCreated,
         onReminderDeleted: onReminderDeleted,
+        exactAlarmsGranted: exactAlarmsGranted,
+        onRequestExactAlarms: onRequestExactAlarms,
+        onOpenAutostart: onOpenAutostart,
       ),
     ),
   );
@@ -123,6 +141,28 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
     200,
     scrollable: find.byType(Scrollable).first,
   );
+  await tester.pumpAndSettle();
+}
+
+/// A hora padrão do diálogo é a hora atual do sistema (Allyson,
+/// 2026-12-14), então salvar sem mudar nada cai no passado: os
+/// testes que criam um lembrete escolhem o dia 1 do mês seguinte
+/// no seletor de data para o lembrete ficar no futuro.
+Future<void> _pickFutureDate(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('reminderDateButton')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byIcon(Icons.chevron_right).last);
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find
+        .descendant(
+          of: find.byType(DatePickerDialog),
+          matching: find.text('1'),
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('OK'));
   await tester.pumpAndSettle();
 }
 
@@ -153,6 +193,11 @@ void main() {
       'reminderNotificationPermissionDenied',
       'reminderScheduledInexact',
       'reminderScheduleFailed',
+      'exactAlarms',
+      'exactAlarmsAllowed',
+      'exactAlarmsDenied',
+      'autostart',
+      'autostartSubtitle',
     ]) {
       for (final code in supportedLanguageCodes) {
         expect(appStrings[key]?[code], isNotNull,
@@ -236,16 +281,33 @@ void main() {
       },
     );
     await _scrollTo(tester, find.byKey(const Key('createReminderTile')));
+    final beforeOpen = DateTime.now();
     await tester.tap(find.byKey(const Key('createReminderTile')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('createReminderDialog')), findsOneWidget);
     expect(find.byKey(const Key('reminderDateButton')), findsOneWidget);
     expect(find.byKey(const Key('reminderTimeButton')), findsOneWidget);
+    // Hora padrão = hora atual do sistema, sem somar uma hora
+    // (Allyson, 2026-12-14). Aceita o minuto seguinte se o relógio
+    // virar entre capturar e abrir o diálogo.
+    final defaultTime = tester
+        .widget<ListTile>(find.byKey(const Key('reminderTimeButton')))
+        .subtitle! as Text;
+    expect(
+      defaultTime.data,
+      isIn([
+        DateFormat.jm('pt').format(beforeOpen),
+        DateFormat.jm('pt')
+            .format(beforeOpen.add(const Duration(minutes: 1))),
+      ]),
+      reason: 'the default time is the current system time',
+    );
     await tester.enterText(
       find.byKey(const Key('reminderTextField')),
       'Observar o hilal no terraço',
     );
+    await _pickFutureDate(tester);
     await tester.tap(find.byKey(const Key('saveReminderButton')));
     await tester.pumpAndSettle();
 
@@ -254,6 +316,39 @@ void main() {
     expect(created!.dateTime.isAfter(DateTime.now()), isTrue,
         reason: 'the default date/time is in the future');
     expect(find.text('Lembrete criado'), findsOneWidget);
+  });
+
+  testWidgets('exact alarms line shows the state and asks when denied',
+      (tester) async {
+    var requests = 0;
+    await _pumpSettings(
+      tester,
+      exactAlarmsGranted: false,
+      onRequestExactAlarms: () => requests++,
+    );
+    await _scrollTo(tester, find.byKey(const Key('exactAlarmsTile')));
+    expect(find.text('Alarmes exatos'), findsOneWidget);
+    expect(find.textContaining('Não permitido'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('exactAlarmsTile')));
+    await tester.pumpAndSettle();
+    expect(requests, 1,
+        reason: 'tapping the denied line opens the system page');
+
+    await _pumpSettings(tester, exactAlarmsGranted: true);
+    await _scrollTo(tester, find.byKey(const Key('exactAlarmsTile')));
+    expect(find.textContaining('Permitido:'), findsOneWidget);
+  });
+
+  testWidgets('autostart line takes the user to the system option',
+      (tester) async {
+    var opened = 0;
+    await _pumpSettings(tester, onOpenAutostart: () => opened++);
+    await _scrollTo(tester, find.byKey(const Key('autostartTile')));
+    expect(find.text('Início automático'), findsOneWidget);
+    expect(find.textContaining('ligue o início automático'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('autostartTile')));
+    await tester.pumpAndSettle();
+    expect(opened, 1);
   });
 
   testWidgets('existing reminders are listed and can be deleted',
@@ -392,6 +487,7 @@ void main() {
       find.byKey(const Key('reminderTextField')),
       'Ligar para o centro islâmico',
     );
+    await _pickFutureDate(tester);
     await tester.tap(find.byKey(const Key('saveReminderButton')));
     await tester.pumpAndSettle();
 
@@ -429,6 +525,7 @@ void main() {
       find.byKey(const Key('reminderTextField')),
       'Observar o hilal',
     );
+    await _pickFutureDate(tester);
     await tester.tap(find.byKey(const Key('saveReminderButton')));
     await tester.pumpAndSettle();
     expect(
@@ -501,6 +598,23 @@ void main() {
     final icon = File('android/app/src/main/res/drawable/ic_notification.xml');
     expect(icon.existsSync(), isTrue,
         reason: 'dedicated small notification icon exists');
+    // Autostart deep link (Allyson, 2026-12-14): the manufacturer
+    // packages must be declared in <queries> or Android 11+
+    // package visibility hides their settings screens, and
+    // MainActivity must keep the channel that opens them; CI
+    // preserves MainActivity across scaffold generation.
+    expect(manifest, contains('com.miui.securitycenter'));
+    final mainActivity = File(
+            'android/app/src/main/kotlin/com/villenomdev/'
+            'al_qamar_sighting/MainActivity.kt')
+        .readAsStringSync();
+    expect(mainActivity, contains('alqamarsighting/autostart'));
+    expect(mainActivity, contains('AutoStartManagementActivity'));
+    expect(mainActivity, contains('ACTION_APPLICATION_DETAILS_SETTINGS'));
+    final workflow =
+        File('.github/workflows/build-apk.yml').readAsStringSync();
+    expect(workflow, contains('AlQamarMainActivity.kt'),
+        reason: 'CI must preserve MainActivity over the scaffold');
   });
 
   test('proguard rules keep Gson TypeToken signatures for scheduling', () {

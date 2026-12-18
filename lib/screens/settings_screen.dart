@@ -55,6 +55,18 @@ class SettingsScreen extends StatelessWidget {
   /// de mostrar, para o banner e a linha na seção Lembrete trazerem
   /// a causa de verdade em vez de só a recusa genérica.
   final String? Function()? lastScheduleErrorOf;
+
+  /// Estado dos alarmes exatos (Allyson, 2026-12-14): sem eles o
+  /// lembrete toca com o app aberto, mas o sistema pode atrasar a
+  /// entrega com o app fechado. Null enquanto não se sabe; a linha
+  /// só aparece quando o estado é conhecido e, se negado, o toque
+  /// abre a página do sistema para permitir.
+  final bool? exactAlarmsGranted;
+  final VoidCallback? onRequestExactAlarms;
+
+  /// Leva o usuário até a opção de início automático do aparelho
+  /// (Allyson, 2026-12-14). Null fora do Android: a linha some.
+  final VoidCallback? onOpenAutostart;
   final Color? calligraphyColor;
 
   const SettingsScreen({
@@ -79,6 +91,9 @@ class SettingsScreen extends StatelessWidget {
     this.onReminderCreated,
     this.onReminderDeleted,
     this.lastScheduleErrorOf,
+    this.exactAlarmsGranted,
+    this.onRequestExactAlarms,
+    this.onOpenAutostart,
     this.calligraphyColor,
   });
 
@@ -560,6 +575,41 @@ class SettingsScreen extends StatelessWidget {
                       onTap: () => _createReminder(context),
                     ),
                   ),
+                  if (exactAlarmsGranted != null)
+                    Card(
+                      child: ListTile(
+                        key: const Key('exactAlarmsTile'),
+                        leading: Icon(
+                          exactAlarmsGranted!
+                              ? Icons.alarm_on_outlined
+                              : Icons.alarm_off_outlined,
+                          size: 19,
+                        ),
+                        title: Text(_t('exactAlarms')),
+                        subtitle: Text(
+                          _t(exactAlarmsGranted!
+                              ? 'exactAlarmsAllowed'
+                              : 'exactAlarmsDenied'),
+                        ),
+                        trailing: exactAlarmsGranted!
+                            ? null
+                            : const Icon(Icons.chevron_right, size: 18),
+                        onTap:
+                            exactAlarmsGranted! ? null : onRequestExactAlarms,
+                      ),
+                    ),
+                  if (onOpenAutostart != null)
+                    Card(
+                      child: ListTile(
+                        key: const Key('autostartTile'),
+                        leading:
+                            const Icon(Icons.power_settings_new, size: 19),
+                        title: Text(_t('autostart')),
+                        subtitle: Text(_t('autostartSubtitle')),
+                        trailing: const Icon(Icons.chevron_right, size: 18),
+                        onTap: onOpenAutostart,
+                      ),
+                    ),
                   for (final reminder in [
                     ...reminders
                   ]..sort((a, b) => a.dateTime.compareTo(b.dateTime)))
@@ -668,8 +718,12 @@ class _CreateReminderDialogState extends State<_CreateReminderDialog> {
   void initState() {
     super.initState();
     final now = DateTime.now();
+    // Hora padrão é a hora atual do sistema (Allyson, 2026-12-14:
+    // às 09:04 o diálogo mostrava 10:04). Quem quiser outro horário
+    // escolhe em "Escolher hora"; salvar sem mudar pede uma data e
+    // hora futuras, como já acontecia com qualquer horário passado.
     _selected =
-        DateTime(now.year, now.month, now.day, now.hour + 1, now.minute);
+        DateTime(now.year, now.month, now.day, now.hour, now.minute);
   }
 
   @override
