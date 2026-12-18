@@ -9,6 +9,10 @@ gold, in the "Blue Quran" style, with the Arabic calligraphy رؤية القمر
 as the header. All Moon data is calculated on the device, with no
 internet needed.
 
+## Download
+
+Download the latest APK from the [Releases page](https://github.com/villenomdev/al-qamar-sighting/releases). As this is an install outside the store, Android may ask for permission to install from unknown sources the first time.
+
 ## Features
 
 - **Home:** a realistic Moon in its current phase, moonrise and
