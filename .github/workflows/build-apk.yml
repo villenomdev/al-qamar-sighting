@@ -230,7 +230,7 @@ jobs:
         run: |
           gh release create "${{ inputs.release_tag }}" al-qamar-sighting.apk --title "Al-Qamar Sighting ${{ inputs.release_tag }}" --notes "Al-Qamar Sighting helps Muslims who observe the Moon catalog their sightings: record when the Moon was seen, where and how, and follow the start of the Islamic calendar months.
 
-Main features:
+                    Main features:
 
           - Current Moon phase with a realistic Moon image, phase dates (crescent sighting, first quarter, full moon, last quarter, Urjoon al-qadeem and conjunction), and moonrise and moonset times for your observation location.
           - Lunar calendar in Gregorian, Hijri and Persian systems, with sighted / not sighted marks for each day and photo attachments from the camera or gallery.
